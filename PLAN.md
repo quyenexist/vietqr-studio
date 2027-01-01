@@ -71,8 +71,7 @@
 - Tên project: `vietqr-studio`.
 - Mã vàng cho tải kèm cảnh báo; mã đỏ chặn tải.
 
-## Trạng thái bàn giao
-- Plan đã được duyệt. Chưa viết code app; bắt đầu từ bước 1.
-- `docs/style-reference.png`: 9 style mẫu người dùng gửi.
-- `docs/spike/`: script thử nghiệm, chỉ để tham khảo. Cần cài `uqr zxing-wasm jsqr @resvg/resvg-js`; mượn `sharp` từ `../blog`; đường dẫn ảnh mẫu trong script là file tạm, đổi sang `docs/style-reference.png`. `err.mjs` cần PNG do `spike.mjs` tạo ra.
-- Theme gốc: `../blog/styles/globals.css`.
+## Trạng thái
+- Xong bước 1 đến 6. Còn bước 7: quét thử bằng app ngân hàng thật.
+- Khác plan ban đầu: không xuất tĩnh nữa, vì có API danh sách ngân hàng và Vercel Cron hằng tuần.
+- Ảnh style tham khảo không đưa lên repo vì mã trong ảnh chứa số tài khoản thật; nguồn ghi trong README.

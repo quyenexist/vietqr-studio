@@ -112,7 +112,8 @@ function Creator({ banks }: { banks: Bank[] }) {
   const [placement, setPlacement] = useState<Placement>(DEFAULT_PLACEMENT);
   const [imageError, setImageError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [saveNote, setSaveNote] = useState("");
+  /** Tied to the artwork, so the note disappears after the next change. */
+  const [saved, setSaved] = useState<{ artwork: Artwork | null; note: string } | null>(null);
 
   const bank = banks.find(({ code }) => code === form.bankCode);
   const bin = bank?.bin;
@@ -172,11 +173,12 @@ function Creator({ banks }: { banks: Bank[] }) {
   const savePng = async () => {
     if (verification.kind !== "done") return;
     const result = await saveImage(verification.blob, `${fileName}.png`);
-    setSaveNote(result === "cancelled" ? "" : result === "shared" ? "Đã mở bảng lưu ảnh." : "Đã tải ảnh về máy.");
+    if (result === "cancelled") return;
+    setSaved({ artwork, note: result === "shared" ? "Đã mở bảng lưu ảnh." : "Đã tải ảnh về máy." });
   };
   const saveSvg = () => {
     downloadBlob(new Blob([rendered.svg], { type: "image/svg+xml" }), `${fileName}.svg`);
-    setSaveNote("Đã tải SVG về máy.");
+    setSaved({ artwork, note: "Đã tải SVG về máy." });
   };
 
   const panelClass = (id: TabId) => (tab === id ? "min-w-0" : "hidden min-w-0 lg:block");
@@ -214,7 +216,7 @@ function Creator({ banks }: { banks: Bank[] }) {
             )}
           </div>
           <p role="status" className="text-center text-sm text-muted empty:hidden">
-            {canSave ? saveNote : ""}
+            {saved?.artwork === artwork ? saved?.note : ""}
           </p>
         </div>
       </div>
