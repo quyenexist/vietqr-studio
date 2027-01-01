@@ -12,7 +12,7 @@ import {
   toQrPoint,
 } from "@/lib/regions";
 import { renderQr } from "@/lib/render";
-import { CONDITIONS, scanDesign, shortPayload } from "./scan-helpers";
+import { CONDITIONS, scanDesign, shortPayload, testLogo } from "./scan-helpers";
 
 const caption = { name: "A", account: "", bank: "", amount: "" };
 const heart = renderQr(shortPayload, createDesign("heart"), caption);
@@ -32,7 +32,7 @@ describe("selectAt", () => {
   });
 
   it("finds the logo and the decorative ring", () => {
-    const logo = renderQr(shortPayload, createDesign("logo"));
+    const logo = renderQr(shortPayload, { ...createDesign("fluid"), logo: testLogo });
     expect(layerAt(logo.qr.size / 2, logo.qr.size / 2, logo)).toBe("image");
     const round = renderQr(shortPayload, createDesign("round"));
     expect(layerAt(round.qr.size / 2, -5, round)).toBe("decoration");

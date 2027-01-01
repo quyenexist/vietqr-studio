@@ -1,5 +1,6 @@
 import type { Placement } from "@/lib/compose";
 import { Section, Slider, Toggle, UploadButton } from "./controls";
+import { useText } from "./language";
 
 export const SIZE_RANGE = { min: 0.2, max: 1.2 };
 
@@ -7,7 +8,7 @@ interface PhotoPanelProps {
   hasPhoto: boolean;
   isTransparent: boolean;
   placement: Placement;
-  error: string | null;
+  hasError: boolean;
   onPhoto: (file: File) => void;
   onRemove: () => void;
   onChange: (change: Partial<Placement>) => void;
@@ -16,45 +17,44 @@ interface PhotoPanelProps {
 }
 
 export function PhotoPanel(props: PhotoPanelProps) {
-  const { hasPhoto, isTransparent, placement, error, onPhoto, onRemove, onChange, onTransparent, onReset } = props;
+  const { hasPhoto, isTransparent, placement, hasError, onPhoto, onRemove, onChange, onTransparent, onReset } = props;
+  const { photo: text, common, layerPanel } = useText();
   return (
-    <Section icon="image" title="Ghép lên ảnh">
+    <Section icon="image" title={text.title}>
       <p className="text-muted">
-        {hasPhoto
-          ? "Chọn công cụ Dời rồi kéo mã. Trên điện thoại, dùng hai ngón để phóng to và xoay."
-          : "Đặt mã lên thiệp, ảnh chụp hoặc poster của bạn. Ảnh không rời khỏi máy."}
+        {hasPhoto ? text.help : text.intro}
       </p>
       <div className="flex flex-wrap gap-2">
-        <UploadButton label={hasPhoto ? "Đổi ảnh nền" : "Chọn ảnh nền"} onFile={onPhoto} />
+        <UploadButton label={hasPhoto ? text.change : text.choose} onFile={onPhoto} />
         {hasPhoto && (
           <button type="button" className="button" onClick={onRemove}>
-            Bỏ ảnh nền
+            {text.remove}
           </button>
         )}
       </div>
-      {error && (
+      {hasError && (
         <p role="alert" className="text-sm text-red-700">
-          {error}
+          {common.unreadableImage}
         </p>
       )}
       {hasPhoto && (
         <div className="grid gap-2">
           <Slider
-            label="Cỡ mã"
+            label={text.size}
             value={placement.size * 100}
             min={SIZE_RANGE.min * 100}
             max={SIZE_RANGE.max * 100}
             onChange={(value) => onChange({ size: value / 100 })}
           />
-          <Slider label="Xoay" value={placement.rotation} min={-180} max={180} unit="°" onChange={(rotation) => onChange({ rotation })} />
-          <Slider label="Ngang" value={placement.x * 100} min={0} max={100} onChange={(value) => onChange({ x: value / 100 })} />
-          <Slider label="Dọc" value={placement.y * 100} min={0} max={100} onChange={(value) => onChange({ y: value / 100 })} />
-          <Toggle label="Nền trong suốt" checked={isTransparent} onChange={onTransparent} />
+          <Slider label={text.rotation} value={placement.rotation} min={-180} max={180} unit="°" onChange={(rotation) => onChange({ rotation })} />
+          <Slider label={text.x} value={placement.x * 100} min={0} max={100} onChange={(value) => onChange({ x: value / 100 })} />
+          <Slider label={text.y} value={placement.y * 100} min={0} max={100} onChange={(value) => onChange({ y: value / 100 })} />
+          <Toggle label={layerPanel.transparentToggle} checked={isTransparent} onChange={onTransparent} />
           {isTransparent && (
-            <Toggle label="Lót nền mờ cho dễ quét" checked={placement.plate} onChange={(plate) => onChange({ plate })} />
+            <Toggle label={text.plate} checked={placement.plate} onChange={(plate) => onChange({ plate })} />
           )}
           <button type="button" className="button" onClick={onReset}>
-            Đặt lại vị trí
+            {text.reset}
           </button>
         </div>
       )}

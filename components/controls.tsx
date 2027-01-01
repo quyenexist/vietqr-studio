@@ -83,20 +83,16 @@ export function Slider({ label, value, min, max, step = 1, unit = "%", onChange 
 interface ToggleProps {
   label: string;
   checked: boolean;
-  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }
 
-export function Toggle({ label, checked, disabled, onChange }: ToggleProps) {
+export function Toggle({ label, checked, onChange }: ToggleProps) {
   return (
-    <label
-      className={`flex min-h-11 items-center gap-3 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-    >
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
       <input
         type="checkbox"
         className="size-5 shrink-0 accent-accent"
         checked={checked}
-        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
       {label}

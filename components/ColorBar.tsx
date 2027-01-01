@@ -1,32 +1,30 @@
 import type { Selection } from "@/lib/regions";
-import { LAYER_LABELS, TOOLS, type ToolId } from "./tools";
+import { useText } from "./language";
+import type { ToolId } from "./tools";
 
 /** Dark enough to scan on a light background, followed by light tones for backgrounds. */
 const SWATCHES = [
-  { color: "#111111", label: "Đen" },
-  { color: "#2c3e50", label: "Xanh đen" },
-  { color: "#0004a6", label: "Xanh mực" },
-  { color: "#1a5fb4", label: "Xanh dương" },
-  { color: "#1e4a3d", label: "Xanh rừng" },
-  { color: "#1f7a3a", label: "Xanh lá" },
-  { color: "#85184a", label: "Hồng mận" },
-  { color: "#5b1a75", label: "Tím" },
-  { color: "#b01c2e", label: "Đỏ" },
-  { color: "#9c2c10", label: "Cam đất" },
-  { color: "#6b4226", label: "Nâu" },
-  { color: "#ffffff", label: "Trắng" },
-  { color: "#f8f9e7", label: "Giấy" },
-  { color: "#ffdbe8", label: "Hồng nhạt" },
-  { color: "#daf0dc", label: "Lá nhạt" },
-  { color: "#dceaff", label: "Trời nhạt" },
-  { color: "#ffe8a6", label: "Vàng nhạt" },
+  "#111111",
+  "#2c3e50",
+  "#0004a6",
+  "#1a5fb4",
+  "#1e4a3d",
+  "#1f7a3a",
+  "#85184a",
+  "#5b1a75",
+  "#b01c2e",
+  "#9c2c10",
+  "#6b4226",
+  "#ffffff",
+  "#f8f9e7",
+  "#ffdbe8",
+  "#daf0dc",
+  "#dceaff",
+  "#ffe8a6",
 ];
 
-export const BRUSH_SIZES = [
-  { radius: 0.5, label: "Nhỏ" },
-  { radius: 1.5, label: "Vừa" },
-  { radius: 3, label: "To" },
-];
+/** Radius in modules. */
+export const BRUSH_SIZES = [0.5, 1.5, 3];
 
 const segment =
   "h-9 cursor-pointer rounded-md px-2 text-sm font-semibold whitespace-nowrap hover:text-accent aria-pressed:bg-accent aria-pressed:text-white pointer-coarse:h-11";
@@ -47,19 +45,20 @@ interface ColorBarProps {
 
 export function ColorBar(props: ColorBarProps) {
   const { tool, selection, color, onColor } = props;
+  const { colorBar: text, swatches } = useText();
   const isBlocked = selection?.layer === "image" || tool === "eraser";
   return (
     <div className="grid grid-cols-[minmax(0,1fr)]">
       <div className="flex h-11 items-center gap-2 overflow-x-auto">
         <Context {...props} />
       </div>
-      <div className="flex items-center gap-1.5 overflow-x-auto py-1" role="group" aria-label="Màu">
+      <div className="flex items-center gap-1.5 overflow-x-auto py-1" role="group" aria-label={text.group}>
         <label
           className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 border-ink/40"
-          title="Chọn màu khác"
+          title={text.pick}
           style={{ background: color }}
         >
-          <span className="sr-only">Màu đang dùng, bấm để chọn màu khác</span>
+          <span className="sr-only">{text.current}</span>
           <input
             type="color"
             value={color}
@@ -76,15 +75,15 @@ export function ColorBar(props: ColorBarProps) {
         </label>
         {SWATCHES.map((swatch) => (
           <button
-            key={swatch.color}
+            key={swatch}
             type="button"
-            title={swatch.label}
-            aria-label={`Màu ${swatch.label}`}
-            aria-pressed={swatch.color === color}
+            title={swatches[swatch]}
+            aria-label={text.color(swatches[swatch])}
+            aria-pressed={swatch === color}
             disabled={isBlocked}
-            onClick={() => onColor(swatch.color)}
+            onClick={() => onColor(swatch)}
             className="size-9 shrink-0 cursor-pointer rounded-md border border-ink/30 disabled:cursor-not-allowed disabled:opacity-35 aria-pressed:outline-2 aria-pressed:outline-offset-1 aria-pressed:outline-accent pointer-coarse:size-11"
-            style={{ background: swatch.color }}
+            style={{ background: swatch }}
           />
         ))}
       </div>
@@ -95,11 +94,12 @@ export function ColorBar(props: ColorBarProps) {
 function Context(props: ColorBarProps) {
   const { tool, selection, brushRadius, hasOwnColor, onWhole, onBrushRadius, onClearColor, onDeselect, onEditImage } =
     props;
+  const { colorBar: text, layers, tools } = useText();
   if (tool === "brush" || tool === "eraser") {
     return (
-      <div role="group" aria-label="Cỡ nét" className="flex items-center gap-1">
-        <span className="text-sm text-muted">Cỡ nét</span>
-        {BRUSH_SIZES.map(({ radius, label }) => (
+      <div role="group" aria-label={text.brushSize} className="flex items-center gap-1">
+        <span className="text-sm text-muted">{text.brushSize}</span>
+        {BRUSH_SIZES.map((radius, i) => (
           <button
             key={radius}
             type="button"
@@ -107,14 +107,14 @@ function Context(props: ColorBarProps) {
             onClick={() => onBrushRadius(radius)}
             className={segment}
           >
-            {label}
+            {text.brushSizes[i]}
           </button>
         ))}
       </div>
     );
   }
   if (!selection) {
-    return <p className="truncate text-sm text-muted">{TOOLS.find(({ id }) => id === tool)?.hint}</p>;
+    return <p className="truncate text-sm text-muted">{tools[tool].hint}</p>;
   }
 
   const isArea = selection.layer === "area";
@@ -122,30 +122,30 @@ function Context(props: ColorBarProps) {
   return (
     <>
       <span className="text-sm font-semibold whitespace-nowrap">
-        {selection.layer === "area" ? `Vùng ${selection.keys.length} phần` : LAYER_LABELS[selection.layer]}
+        {selection.layer === "area" ? text.area(selection.keys.length) : layers[selection.layer]}
       </span>
       {canNarrow && (
-        <div role="group" aria-label="Phạm vi" className="flex rounded-lg border border-ink/15 bg-white">
+        <div role="group" aria-label={text.scope} className="flex rounded-lg border border-ink/15 bg-white">
           <button type="button" aria-pressed={selection.whole} onClick={() => onWhole(true)} className={segment}>
-            Cả lớp
+            {text.wholeLayer}
           </button>
           <button type="button" aria-pressed={!selection.whole} onClick={() => onWhole(false)} className={segment}>
-            {selection.layer === "dots" ? "Chấm này" : "Mắt này"}
+            {selection.layer === "dots" ? text.thisDot : text.thisEye}
           </button>
         </div>
       )}
       {selection.layer === "image" && (
         <button type="button" onClick={onEditImage} className={segment}>
-          Đổi logo
+          {text.changeLogo}
         </button>
       )}
       {hasOwnColor && (
         <button type="button" onClick={onClearColor} className={segment}>
-          Bỏ màu riêng
+          {text.clearColor}
         </button>
       )}
       <button type="button" onClick={onDeselect} className={`${segment} ml-auto`}>
-        Bỏ chọn
+        {text.deselect}
       </button>
     </>
   );

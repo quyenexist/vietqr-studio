@@ -1,26 +1,14 @@
-import type { LayerId } from "@/lib/regions";
 import type { DotIconName } from "./DotIcon";
 
 export type ToolId = "select" | "area" | "brush" | "eraser" | "move";
 
-export const TOOLS: { id: ToolId; label: string; icon: DotIconName; hint: string }[] = [
-  { id: "select", label: "Chọn", icon: "pointer", hint: "Bấm vào một phần của mã để chọn" },
-  { id: "area", label: "Khoanh", icon: "area", hint: "Kéo để khoanh vùng cần tô" },
-  { id: "brush", label: "Cọ", icon: "brush", hint: "Kéo trên mã để tô màu đang chọn" },
-  { id: "eraser", label: "Tẩy", icon: "eraser", hint: "Kéo trên mã để trả về màu của lớp" },
-  { id: "move", label: "Dời", icon: "move", hint: "Kéo để di chuyển" },
+export const TOOLS: { id: ToolId; icon: DotIconName }[] = [
+  { id: "select", icon: "pointer" },
+  { id: "area", icon: "area" },
+  { id: "brush", icon: "brush" },
+  { id: "eraser", icon: "eraser" },
+  { id: "move", icon: "move" },
 ];
-
-export const LAYER_LABELS: Record<LayerId, string> = {
-  caption: "Chữ dưới mã",
-  image: "Logo",
-  eyeBall: "Lõi mắt",
-  eyeFrame: "Viền mắt",
-  smallEye: "Mắt phụ",
-  dots: "Chấm",
-  decoration: "Khung trang trí",
-  background: "Nền",
-};
 
 export interface View {
   zoom: number;

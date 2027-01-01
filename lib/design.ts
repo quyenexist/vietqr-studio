@@ -1,15 +1,12 @@
-export const STYLE_IDS = [
-  "heart",
-  "gradient",
-  "leaf",
-  "halftone",
-  "doodle",
-  "logo",
-  "star",
-  "round",
-  "flower",
-] as const;
-export type StyleId = (typeof STYLE_IDS)[number];
+/** The style picker shows one group at a time. */
+export const STYLE_GROUPS = {
+  shapes: ["fluid", "leaf"],
+  cute: ["heart", "star", "flower"],
+  art: ["halftone", "doodle", "gradient", "round"],
+} as const;
+export type StyleGroup = keyof typeof STYLE_GROUPS;
+export type StyleId = (typeof STYLE_GROUPS)[StyleGroup][number];
+export const STYLE_IDS: readonly StyleId[] = Object.values(STYLE_GROUPS).flat();
 
 export interface Colors {
   background: string;
@@ -43,15 +40,12 @@ export interface Design {
   transparent: boolean;
   /** 0.6–1, relative to the style's full dot size. */
   dotScale: number;
-  /** Data URL. On "halftone" it is the picture behind the dots, otherwise the centre logo. */
-  image: string | null;
+  /** Data URL of the picture behind the dots; only "halftone" shows it. */
+  picture: string | null;
+  /** Data URL of the centre logo; every style but "halftone" shows it. */
+  logo: string | null;
   /** Logo width relative to the code width. */
   logoSize: number;
-}
-
-interface StylePreset {
-  label: string;
-  colors: Colors;
 }
 
 const palette = (
@@ -70,41 +64,27 @@ const palette = (
   ...rest,
 });
 
-export const STYLES: Record<StyleId, StylePreset> = {
-  heart: { label: "Tim", colors: palette("#ffdbe8", "#85184a") },
-  gradient: {
-    label: "Chuyển màu",
-    colors: palette("#ece6ff", "#3f2f9f", {
-      dotsEnd: "#8c1455",
-      eyeBall: "#8c1455",
-      smallEye: "#731a6b",
-    }),
-  },
-  leaf: { label: "Lá", colors: palette("#daf0dc", "#1e4a3d") },
-  halftone: { label: "Ảnh chấm", colors: palette("#ffffff", "#13203a") },
-  doodle: { label: "Vẽ tay", colors: palette("#ffe8a6", "#232226") },
-  logo: { label: "Logo giữa", colors: palette("#dceaff", "#1a3a8f") },
-  star: {
-    label: "Sao",
-    colors: palette("#fff2db", "#1b2a6b", { eyeFrame: "#8a2a0c" }),
-  },
-  round: { label: "Khung tròn", colors: palette("#ffdfcd", "#7d2a0c") },
-  flower: { label: "Hoa", colors: palette("#f3def5", "#5a2346") },
+export const STYLE_COLORS: Record<StyleId, Colors> = {
+  fluid: palette("#dceaff", "#1a3a8f"),
+  leaf: palette("#daf0dc", "#1e4a3d"),
+  heart: palette("#ffdbe8", "#85184a"),
+  star: palette("#fff2db", "#1b2a6b", { eyeFrame: "#8a2a0c" }),
+  flower: palette("#f3def5", "#5a2346"),
+  halftone: palette("#ffffff", "#13203a"),
+  doodle: palette("#ffe8a6", "#232226"),
+  gradient: palette("#ece6ff", "#3f2f9f", { dotsEnd: "#8c1455", eyeBall: "#8c1455", smallEye: "#731a6b" }),
+  round: palette("#ffdfcd", "#7d2a0c"),
 };
 
-export const PALETTES: { label: string; colors: Colors }[] = [
-  { label: "Mực xanh", colors: palette("#f8f9e7", "#0004a6") },
-  {
-    label: "Giấy cam",
-    colors: palette("#f8f9e7", "#2c3e50", { eyeFrame: "#b4470b", eyeBall: "#b4470b" }),
-  },
-  { label: "Hồng mận", colors: palette("#ffdbe8", "#85184a") },
-  { label: "Rừng", colors: palette("#daf0dc", "#1e4a3d") },
-  {
-    label: "Hoàng hôn",
-    colors: palette("#fff0e0", "#9c2c10", { dotsEnd: "#5b1a75", eyeBall: "#5b1a75" }),
-  },
-  { label: "Đen trắng", colors: palette("#ffffff", "#111111") },
+export type PaletteId = "ink" | "paper" | "plum" | "forest" | "sunset" | "mono";
+
+export const PALETTES: { id: PaletteId; colors: Colors }[] = [
+  { id: "ink", colors: palette("#f8f9e7", "#0004a6") },
+  { id: "paper", colors: palette("#f8f9e7", "#2c3e50", { eyeFrame: "#b4470b", eyeBall: "#b4470b" }) },
+  { id: "plum", colors: palette("#ffdbe8", "#85184a") },
+  { id: "forest", colors: palette("#daf0dc", "#1e4a3d") },
+  { id: "sunset", colors: palette("#fff0e0", "#9c2c10", { dotsEnd: "#5b1a75", eyeBall: "#5b1a75" }) },
+  { id: "mono", colors: palette("#ffffff", "#111111") },
 ];
 
 export const DEFAULT_LOGO_SIZE = 0.22;
@@ -114,11 +94,12 @@ export const DOT_SCALE_RANGE = { min: 0.5, max: 1 };
 export function createDesign(style: StyleId): Design {
   return {
     style,
-    colors: STYLES[style].colors,
+    colors: STYLE_COLORS[style],
     overrides: {},
     transparent: false,
     dotScale: 1,
-    image: null,
+    picture: null,
+    logo: null,
     logoSize: DEFAULT_LOGO_SIZE,
   };
 }

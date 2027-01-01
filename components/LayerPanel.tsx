@@ -1,10 +1,8 @@
-import { hasLowContrast, PALETTES, STYLES, type Colors, type Design } from "@/lib/design";
+import { hasLowContrast, PALETTES, STYLE_COLORS, type Colors, type Design } from "@/lib/design";
 import { partKey, type LayerId, type Selection } from "@/lib/regions";
 import { Section, Toggle } from "./controls";
 import { DotIcon } from "./DotIcon";
-import { LAYER_LABELS } from "./tools";
-
-const EYE_NAMES = ["Trái trên", "Phải trên", "Trái dưới"];
+import { useText } from "./language";
 
 interface LayerPanelProps {
   design: Design;
@@ -16,10 +14,11 @@ interface LayerPanelProps {
 }
 
 export function LayerPanel({ design, layers, selection, onSelect, onChange }: LayerPanelProps) {
+  const { layerPanel: text, layers: names, palettes } = useText();
   const { colors, overrides } = design;
   const setColors = (change: Partial<Colors>) => onChange({ colors: { ...colors, ...change } });
   return (
-    <Section icon="layers" title="Lớp">
+    <Section icon="layers" title={text.title}>
       <ul className="grid gap-1">
         {layers.map((layer) => {
           const isSelected = selection?.layer === layer;
@@ -51,13 +50,13 @@ export function LayerPanel({ design, layers, selection, onSelect, onChange }: La
                     }
                   />
                 )}
-                <span className="font-semibold">{LAYER_LABELS[layer]}</span>
-                {hasOwnColors && <span className="ml-auto text-sm">có màu riêng</span>}
-                {isHidden && <span className="ml-auto text-sm">trong suốt</span>}
+                <span className="font-semibold">{names[layer]}</span>
+                {hasOwnColors && <span className="ml-auto text-sm">{text.ownColors}</span>}
+                {isHidden && <span className="ml-auto text-sm">{text.transparent}</span>}
               </button>
               {isEye && isSelected && (
                 <div className="grid grid-cols-3 gap-1 p-1">
-                  {EYE_NAMES.map((name, i) => {
+                  {text.eyes.map((name, i) => {
                     const key = partKey(layer, i);
                     return (
                       <button
@@ -80,17 +79,17 @@ export function LayerPanel({ design, layers, selection, onSelect, onChange }: La
       {hasLowContrast(design) && (
         <p role="status" className="flex items-start gap-2 text-sm text-amber-800">
           <DotIcon name="warn" className="size-5" />
-          Có phần của mã gần giống màu nền hoặc sáng hơn nền. Nhiều máy sẽ khó quét.
+          {text.lowContrast}
         </p>
       )}
       <div>
         <Toggle
-          label="Nền trong suốt"
+          label={text.transparentToggle}
           checked={design.transparent}
           onChange={(transparent) => onChange({ transparent })}
         />
         <Toggle
-          label="Chấm chuyển màu"
+          label={text.gradientToggle}
           checked={colors.dotsEnd !== null}
           onChange={(isOn) => setColors({ dotsEnd: isOn ? colors.eyeBall : null })}
         />
@@ -102,19 +101,19 @@ export function LayerPanel({ design, layers, selection, onSelect, onChange }: La
               onChange={(event) => setColors({ dotsEnd: event.target.value })}
               className="size-11 cursor-pointer rounded-lg border border-ink/30 bg-white p-1"
             />
-            Màu cuối của chấm
+            {text.gradientEnd}
           </label>
         )}
       </div>
       <div className="grid gap-2 border-t border-ink/15 pt-4">
-        <p className="font-semibold">Bảng màu sẵn</p>
+        <p className="font-semibold">{text.palettes}</p>
         <div className="flex flex-wrap gap-2">
           {PALETTES.map((palette) => (
             <button
-              key={palette.label}
+              key={palette.id}
               type="button"
-              title={palette.label}
-              aria-label={`Bảng màu ${palette.label}`}
+              title={palettes[palette.id]}
+              aria-label={text.palette(palettes[palette.id])}
               onClick={() => onChange({ colors: palette.colors, overrides: {} })}
               className="grid size-11 cursor-pointer place-items-center rounded-full border border-ink/30"
               style={{ background: palette.colors.background }}
@@ -131,9 +130,9 @@ export function LayerPanel({ design, layers, selection, onSelect, onChange }: La
         <button
           type="button"
           className="button"
-          onClick={() => onChange({ colors: STYLES[design.style].colors, overrides: {}, transparent: false })}
+          onClick={() => onChange({ colors: STYLE_COLORS[design.style], overrides: {}, transparent: false })}
         >
-          Đặt lại màu
+          {text.reset}
         </button>
       </div>
     </Section>

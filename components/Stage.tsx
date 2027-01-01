@@ -11,6 +11,7 @@ import {
   type Selection,
 } from "@/lib/regions";
 import type { RenderedQr } from "@/lib/render";
+import { useText } from "./language";
 import { SIZE_RANGE } from "./PhotoPanel";
 import { zoomView, type ToolId, type View } from "./tools";
 
@@ -64,6 +65,7 @@ interface StageProps {
 export function Stage(props: StageProps) {
   const { rendered, design, photo, placement, isSample, tool, brushRadius, selection, view } = props;
   const { onSelect, onPaint, onPlacementChange, onViewChange } = props;
+  const { canvas: text } = useText();
   const viewport = useRef<HTMLDivElement>(null);
   const artboard = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -254,11 +256,7 @@ export function Stage(props: StageProps) {
       ref={viewport}
       role="application"
       tabIndex={0}
-      aria-label={
-        photo
-          ? "Khung vẽ. Phím mũi tên để di chuyển mã, cộng trừ để đổi cỡ, ngoặc vuông để xoay. Có thể chọn lớp trong mục Lớp."
-          : "Khung vẽ. Có thể chọn lớp trong mục Lớp."
-      }
+      aria-label={photo ? text.photoHelp : text.help}
       className={`@container-size relative size-full touch-none overflow-hidden ${cursor}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -296,7 +294,7 @@ export function Stage(props: StageProps) {
             {/* eslint-disable-next-line @next/next/no-img-element -- generated SVG, nothing to optimise */}
             <img
               src={`data:image/svg+xml,${encodeURIComponent(rendered.svg)}`}
-              alt={isSample ? "Mã QR minh hoạ" : "Mã VietQR của bạn"}
+              alt={isSample ? text.sample : text.code}
               draggable={false}
               className={`absolute inset-0 block size-full select-none ${isSample ? "opacity-50" : ""}`}
             />

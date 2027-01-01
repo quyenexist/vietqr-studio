@@ -51,6 +51,10 @@ export const longPayload = buildPayload({
   note: "Chuyen tien mung nam moi",
 });
 
+export const testLogo = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="100" height="100"><rect width="10" height="10" fill="#c2410c"/></svg>',
+)}`;
+
 export const scanDesign = (payload: string, design: Design) =>
   scanAll(toPng(renderQr(payload, design).svg), payload);
 

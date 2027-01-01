@@ -1,6 +1,5 @@
 import type { Caption, Design } from "./design";
-import { createDesign } from "./design";
-import { designImage, renderQr, type RenderedQr } from "./render";
+import { centerLogo, renderQr, type RenderedQr } from "./render";
 import type { CauseCode, ScanOutcome } from "./scan-types";
 import { CONDITION_IDS } from "./scan-types";
 import { scanImage } from "./scanner";
@@ -146,12 +145,17 @@ export async function findCause(artwork: Artwork, isStale: () => boolean): Promi
   if (photo && isCropped(photo.canvas, placement, rendered)) return "QR_CROPPED";
 
   const fixes: [CauseCode, Artwork][] = [];
-  if (designImage(design) && design.style !== "halftone") {
-    const plain = design.style === "logo" ? "gradient" : design.style;
-    fixes.push(["LOGO_TOO_BIG", { ...artwork, design: { ...design, style: plain, image: null } }]);
-  }
-  const contrast = createDesign("logo").colors;
-  const darkColors = { ...contrast, background: "#ffffff", dots: "#000000", eyeFrame: "#000000", eyeBall: "#000000", smallEye: "#000000" };
+  if (centerLogo(design)) fixes.push(["LOGO_TOO_BIG", { ...artwork, design: { ...design, logo: null } }]);
+  const black = "#000000";
+  const darkColors = {
+    ...design.colors,
+    background: "#ffffff",
+    dots: black,
+    dotsEnd: null,
+    eyeFrame: black,
+    eyeBall: black,
+    smallEye: black,
+  };
   fixes.push(["LOW_CONTRAST", { ...artwork, design: { ...design, colors: darkColors, overrides: {} } }]);
   if (design.dotScale < 1) fixes.push(["DOT_TOO_SMALL", { ...artwork, design: { ...design, dotScale: 1 } }]);
   if (photo) fixes.push(["BUSY_BACKGROUND", { ...artwork, photo: null }]);

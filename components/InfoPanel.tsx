@@ -2,6 +2,7 @@ import type { Bank } from "@/lib/banks";
 import { isValidAccount, MAX_ACCOUNT_LENGTH, MAX_AMOUNT_DIGITS, MAX_NOTE_LENGTH, toPlainNote } from "@/lib/vietqr";
 import { BankPicker } from "./BankPicker";
 import { Field, Section, Toggle } from "./controls";
+import { useText } from "./language";
 
 export interface TransferForm {
   bankCode: string;
@@ -31,15 +32,16 @@ interface InfoPanelProps {
 }
 
 export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange }: InfoPanelProps) {
+  const { info: text } = useText();
   const plainNote = toPlainNote(form.note);
   const isAccountInvalid = form.account !== "" && !isValidAccount(form.account);
   return (
-    <Section icon="info" title="Thông tin">
+    <Section icon="info" title={text.title}>
       <BankPicker banks={banks} value={form.bankCode} onChange={(bankCode) => onFormChange({ bankCode })} />
       <Field
-        label="Số tài khoản"
-        error={isAccountInvalid ? `Chỉ gồm chữ và số, tối đa ${MAX_ACCOUNT_LENGTH} ký tự.` : undefined}
-        hint="App không kiểm tra được tên chủ tài khoản. Hãy quét thử và xem tên hiện ra."
+        label={text.account}
+        error={isAccountInvalid ? text.accountError(MAX_ACCOUNT_LENGTH) : undefined}
+        hint={text.accountHint}
       >
         {(props) => (
           <input
@@ -54,7 +56,7 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
         )}
       </Field>
       <div className="grid gap-4">
-        <Field label="Số tiền (không bắt buộc)">
+        <Field label={text.amount}>
           {(props) => (
             <input
               {...props}
@@ -72,11 +74,11 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
           )}
         </Field>
         <Field
-          label="Nội dung (không bắt buộc)"
+          label={text.note}
           hint={
             plainNote && plainNote !== form.note
-              ? `Trong mã: ${plainNote}`
-              : `Tối đa ${MAX_NOTE_LENGTH} ký tự, tự bỏ dấu.`
+              ? text.noteInCode(plainNote)
+              : text.noteHint(MAX_NOTE_LENGTH)
           }
         >
           {(props) => (
@@ -93,13 +95,13 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
 
       <div className="border-t border-ink/15 pt-2">
         <Toggle
-          label="In thông tin dưới mã"
+          label={text.caption}
           checked={caption.enabled}
           onChange={(enabled) => onCaptionChange({ enabled })}
         />
         {caption.enabled && (
           <div className="mt-2 grid gap-2">
-            <Field label="Tên chủ tài khoản" hint="Chỉ là chữ trên ảnh, không nằm trong mã.">
+            <Field label={text.ownerName} hint={text.ownerNameHint}>
               {(props) => (
                 <input
                   {...props}
@@ -112,19 +114,19 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
               )}
             </Field>
             <div className="grid grid-cols-2">
-              <Toggle label="Tên" checked={caption.showName} onChange={(showName) => onCaptionChange({ showName })} />
+              <Toggle label={text.showName} checked={caption.showName} onChange={(showName) => onCaptionChange({ showName })} />
               <Toggle
-                label="Số tài khoản"
+                label={text.account}
                 checked={caption.showAccount}
                 onChange={(showAccount) => onCaptionChange({ showAccount })}
               />
               <Toggle
-                label="Ngân hàng"
+                label={text.bank}
                 checked={caption.showBank}
                 onChange={(showBank) => onCaptionChange({ showBank })}
               />
               <Toggle
-                label="Số tiền"
+                label={text.showAmount}
                 checked={caption.showAmount}
                 onChange={(showAmount) => onCaptionChange({ showAmount })}
               />

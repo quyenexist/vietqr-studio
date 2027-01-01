@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DotIcon } from "./DotIcon";
+import { useText } from "./language";
 
 interface SaveButtonProps {
   disabled: boolean;
@@ -11,6 +12,7 @@ interface SaveButtonProps {
 }
 
 export function SaveButton({ disabled, hasSvg, className, onPng, onSvg }: SaveButtonProps) {
+  const { save: text } = useText();
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const isMenuOpen = isOpen && hasSvg && !disabled;
@@ -26,8 +28,8 @@ export function SaveButton({ disabled, hasSvg, className, onPng, onSvg }: SaveBu
   }, [isMenuOpen]);
 
   const options = [
-    { label: "PNG", note: "Gửi qua tin nhắn, mạng xã hội", save: onPng },
-    { label: "SVG", note: "In khổ lớn, sửa trong app thiết kế", save: onSvg },
+    { label: "PNG", note: text.pngNote, save: onPng },
+    { label: "SVG", note: text.svgNote, save: onSvg },
   ];
   return (
     <div
@@ -50,7 +52,7 @@ export function SaveButton({ disabled, hasSvg, className, onPng, onSvg }: SaveBu
       >
         <DotIcon name="save" className="size-5" />
         <span>
-          Lưu ảnh{hasSvg && <span aria-hidden="true"> ▾</span>}
+          {text.button}{hasSvg && <span aria-hidden="true"> ▾</span>}
         </span>
       </button>
       {isMenuOpen && (

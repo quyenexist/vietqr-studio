@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDesign, hasLowContrast, PALETTES, STYLE_IDS } from "@/lib/design";
 import { createMatrix } from "@/lib/qr";
 import { renderQr } from "@/lib/render";
-import { longPayload as long, scanDesign as scan, shortPayload as short } from "./scan-helpers";
-
+import { CONDITIONS, longPayload as long, scanDesign as scan, shortPayload as short, testLogo } from "./scan-helpers";
 
 describe("design", () => {
   it("finds the alignment patterns", () => {
@@ -27,10 +26,16 @@ describe("design", () => {
   });
 
   it("does not read a code whose logo is too big or whose colours are inverted", async () => {
-    expect(await scan(long, { ...createDesign("logo"), logoSize: 0.6 })).toEqual([]);
+    expect(await scan(long, { ...createDesign("fluid"), logo: testLogo, logoSize: 0.6 })).toEqual([]);
     const inverted = createDesign("round");
     inverted.colors = { ...PALETTES[5].colors, background: "#111111", dots: "#ffffff", eyeFrame: "#ffffff", eyeBall: "#ffffff", smallEye: "#ffffff" };
     expect(await scan(short, inverted)).toEqual([]);
+  });
+
+  it("keeps the default logo size readable and ignores a logo on halftone", async () => {
+    const design = { ...createDesign("fluid"), logo: testLogo };
+    expect(await scan(long, design)).toEqual(Object.keys(CONDITIONS));
+    expect(renderQr(short, { ...design, style: "halftone" }).logoModules).toBe(0);
   });
 
   it("escapes caption text and leaves transparent codes without a background", () => {

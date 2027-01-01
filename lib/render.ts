@@ -1,9 +1,17 @@
-import { DEFAULT_LOGO, DEFAULT_PICTURE } from "./default-images";
+import { PLACEHOLDER_PICTURE } from "./default-images";
 import type { Caption, Design, StyleId } from "./design";
 import { drawDoodles, noise, type DoodleDrawing, type Polyline } from "./doodles";
 import { partKey } from "./regions";
 import { createMatrix, type Ecc, type QrMatrix } from "./qr";
-import { circle, flower, heart, roundedRect, star, UNIT, type Corners } from "./shapes";
+import {
+  circle,
+  flower,
+  heart,
+  roundedRect,
+  star,
+  UNIT,
+  type Corners,
+} from "./shapes";
 
 const QUIET_ZONE = 4;
 const CAPTION_LINE = 3.2;
@@ -26,28 +34,30 @@ export interface RenderedQr {
 
 type EyeShape = "rounded" | "circle" | "leaf";
 
-const EYE_SHAPES: Record<StyleId, EyeShape> = {
-  heart: "rounded",
-  gradient: "rounded",
+/** Styles not listed here have rounded eyes. */
+const EYE_SHAPES: Partial<Record<StyleId, EyeShape>> = {
+  fluid: "circle",
   leaf: "leaf",
-  halftone: "rounded",
-  doodle: "rounded",
-  logo: "circle",
-  star: "rounded",
-  round: "circle",
   flower: "circle",
+  round: "circle",
 };
 
-/** The image under the code or in its centre; null when the design has none. */
-export function designImage(design: Design): string | null {
-  if (design.image) return design.image;
-  if (design.style === "halftone") return DEFAULT_PICTURE;
-  return design.style === "logo" ? DEFAULT_LOGO : null;
-}
+/** Styles that only need one shape per dark module. */
+const STAMPS: Partial<Record<StyleId, (cx: number, cy: number, scale: number) => string>> = {
+  heart,
+  star,
+  flower,
+  round: (cx, cy, scale) => circle(cx, cy, 4.5 * scale),
+  halftone: (cx, cy, scale) => circle(cx, cy, HALFTONE_RADIUS * scale),
+};
+
+/** The logo in the centre of the code; "halftone" has no room for one. */
+export const centerLogo = ({ style, logo }: Design): string | null => (style === "halftone" ? null : logo);
 
 export function chooseEcc(design: Design): Ecc {
-  if (design.style === "halftone" || design.style === "doodle") return "Q";
-  if (!designImage(design)) return "M";
+  if (design.style === "halftone") return "Q";
+  const ecc = design.style === "doodle" ? "Q" : "M";
+  if (!centerLogo(design)) return ecc;
   return design.logoSize <= 0.2 ? "Q" : "H";
 }
 
@@ -146,24 +156,14 @@ function drawModules(qr: QrMatrix, design: Design, paint: string, isHidden: (x: 
         continue;
       }
       const add = (path: string) => addPath(layers.fill, colorOf(x, y), path);
+      const drawStamp = STAMPS[style];
+      if (drawStamp) {
+        add(drawStamp(cx, cy, scale));
+        continue;
+      }
       switch (style) {
-        case "heart":
-          add(heart(cx, cy, scale));
-          break;
-        case "star":
-          add(star(cx, cy, scale));
-          break;
-        case "flower":
-          add(flower(cx, cy, scale));
-          break;
-        case "halftone":
-          add(circle(cx, cy, HALFTONE_RADIUS * scale));
-          break;
-        case "round":
-          add(circle(cx, cy, 4.5 * scale));
-          break;
         case "gradient":
-        case "logo":
+        case "fluid":
         case "leaf":
           // Joined shapes only connect at full size.
           add(scale === 1 ? joinedModule(qr, x, y, style === "leaf") : circle(cx, cy, 5 * scale));
@@ -238,8 +238,7 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
     style === "round" ? Math.ceil(ringRadius - qr.size / 2 + 2) * UNIT : QUIET_ZONE * UNIT;
   const width = codeSize + 2 * margin;
 
-  const image = designImage(design);
-  const logo = image && style !== "halftone" ? image : null;
+  const logo = centerLogo(design);
   const logoModules = logo ? qr.size * design.logoSize : 0;
   const middle = qr.size / 2;
   const isHidden = (x: number, y: number) =>
@@ -249,7 +248,7 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
 
   const paint = colors.dotsEnd ? "url(#dots)" : colors.dots;
   const layers = drawModules(qr, design, paint, isHidden);
-  const shape = EYE_SHAPES[style];
+  const shape = EYE_SHAPES[style] ?? "rounded";
   const eyes = [
     [0, 0],
     [codeSize - 7 * UNIT, 0],
@@ -278,13 +277,13 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
     : "";
 
   let picture = "";
-  if (style === "halftone" && image) {
+  if (style === "halftone") {
     const plates = [
       ...eyes.map(([x, y]) => roundedRect(x - UNIT / 2, y - UNIT / 2, 8 * UNIT, eyeCorners(shape, 8 * UNIT))),
       ...smallEyes.map(({ x, y }) => roundedRect(x * UNIT, y * UNIT, 5 * UNIT, eyeCorners(shape, 5 * UNIT))),
     ].join("");
     picture =
-      `<image href="${escapeXml(image)}" width="${codeSize}" height="${codeSize}" preserveAspectRatio="xMidYMid slice"/>` +
+      `<image href="${escapeXml(design.picture ?? PLACEHOLDER_PICTURE)}" width="${codeSize}" height="${codeSize}" preserveAspectRatio="xMidYMid slice"/>` +
       `<path d="${plates}${layers.light}" fill="${colors.background}"/>`;
   }
 

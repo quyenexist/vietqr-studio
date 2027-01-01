@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { bankLogo, filterBanks, type Bank } from "@/lib/banks";
 import { DotIcon } from "./DotIcon";
+import { useText } from "./language";
 
 export function BankLogo({ bank }: { bank: Bank }) {
   const src = bankLogo(bank);
@@ -26,13 +27,14 @@ interface BankPickerProps {
 
 /** A dialog rather than a dropdown: it is not cut off by the scrolling panel and fits phones. */
 export function BankPicker({ banks, value, onChange }: BankPickerProps) {
+  const { info, bankPicker: text } = useText();
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
   const selected = banks.find(({ code }) => code === value);
   return (
     <div className="grid min-w-0 gap-1">
       <span id={`${id}-label`} className="font-semibold">
-        Ngân hàng
+        {info.bank}
       </span>
       <button
         type="button"
@@ -43,7 +45,7 @@ export function BankPicker({ banks, value, onChange }: BankPickerProps) {
       >
         {selected && <BankLogo bank={selected} />}
         <span id={`${id}-value`} className={`min-w-0 flex-1 truncate ${selected ? "font-semibold" : "text-muted"}`}>
-          {selected?.shortName ?? "Chọn ngân hàng"}
+          {selected?.shortName ?? text.choose}
         </span>
         <span aria-hidden="true">▾</span>
       </button>
@@ -70,6 +72,7 @@ interface BankDialogProps {
 }
 
 function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
+  const { info, bankPicker: text } = useText();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -115,7 +118,7 @@ function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
   return (
     <dialog
       ref={dialog}
-      aria-label="Chọn ngân hàng"
+      aria-label={text.choose}
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -130,7 +133,7 @@ function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
         <div className="flex items-center gap-2 border-b border-ink/15 p-3">
           <input
             role="combobox"
-            aria-label="Tìm ngân hàng"
+            aria-label={text.search}
             aria-expanded="true"
             aria-controls={`${id}-list`}
             aria-activedescendant={activeBank ? `${id}-${activeBank.code}` : undefined}
@@ -138,7 +141,7 @@ function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="done"
-            placeholder="Tìm theo tên hoặc mã BIN"
+            placeholder={text.placeholder}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -149,14 +152,14 @@ function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
           />
           <button
             type="button"
-            aria-label="Đóng"
+            aria-label={text.close}
             onClick={close}
             className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg hover:text-accent"
           >
             <DotIcon name="cross" className="size-5" />
           </button>
         </div>
-        <ul id={`${id}-list`} role="listbox" aria-label="Ngân hàng" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        <ul id={`${id}-list`} role="listbox" aria-label={info.bank} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
           {results.map((bank, i) => (
             <li
               key={bank.code}
@@ -176,7 +179,7 @@ function BankDialog({ banks, value, onPick, onClose }: BankDialogProps) {
           ))}
         </ul>
         <p role="status" className="px-4 pb-3 text-sm text-muted">
-          {results.length === 0 ? "Không tìm thấy ngân hàng nào. Hãy thử tên viết tắt." : `${results.length} ngân hàng`}
+          {results.length === 0 ? text.none : text.count(results.length)}
         </p>
       </div>
     </dialog>
