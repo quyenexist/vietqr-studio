@@ -365,6 +365,7 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
                 onPhoto={choosePhoto}
                 onRemove={removePhoto}
                 onChange={changePlacement}
+                onTransparent={(transparent) => changeDesign({ transparent })}
                 onReset={() => changePlacement(DEFAULT_PLACEMENT)}
               />
           )}

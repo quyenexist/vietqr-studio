@@ -11,11 +11,12 @@ interface PhotoPanelProps {
   onPhoto: (file: File) => void;
   onRemove: () => void;
   onChange: (change: Partial<Placement>) => void;
+  onTransparent: (isTransparent: boolean) => void;
   onReset: () => void;
 }
 
 export function PhotoPanel(props: PhotoPanelProps) {
-  const { hasPhoto, isTransparent, placement, error, onPhoto, onRemove, onChange, onReset } = props;
+  const { hasPhoto, isTransparent, placement, error, onPhoto, onRemove, onChange, onTransparent, onReset } = props;
   return (
     <Section icon="image" title="Ghép lên ảnh">
       <p className="text-muted">
@@ -48,12 +49,10 @@ export function PhotoPanel(props: PhotoPanelProps) {
           <Slider label="Xoay" value={placement.rotation} min={-180} max={180} unit="°" onChange={(rotation) => onChange({ rotation })} />
           <Slider label="Ngang" value={placement.x * 100} min={0} max={100} onChange={(value) => onChange({ x: value / 100 })} />
           <Slider label="Dọc" value={placement.y * 100} min={0} max={100} onChange={(value) => onChange({ y: value / 100 })} />
-          <Toggle
-            label="Lót nền mờ sau mã (khi nền trong suốt)"
-            checked={placement.plate}
-            disabled={!isTransparent}
-            onChange={(plate) => onChange({ plate })}
-          />
+          <Toggle label="Nền trong suốt" checked={isTransparent} onChange={onTransparent} />
+          {isTransparent && (
+            <Toggle label="Lót nền mờ cho dễ quét" checked={placement.plate} onChange={(plate) => onChange({ plate })} />
+          )}
           <button type="button" className="button" onClick={onReset}>
             Đặt lại vị trí
           </button>

@@ -21,7 +21,7 @@ export interface Placement {
   plate: boolean;
 }
 
-export const DEFAULT_PLACEMENT: Placement = { x: 0.5, y: 0.5, size: 0.6, rotation: 0, plate: true };
+export const DEFAULT_PLACEMENT: Placement = { x: 0.5, y: 0.5, size: 0.6, rotation: 0, plate: false };
 export const PLATE_OPACITY = 0.82;
 /** Relative to the code's width. */
 export const PLATE_RADIUS = 0.05;
