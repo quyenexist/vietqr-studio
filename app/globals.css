@@ -94,6 +94,17 @@ body {
   }
 }
 
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+.toast {
+  animation: toast 0.2s ease-out both;
+}
+
 .dot-pulse {
   animation: dot-pulse 0.9s ease-in-out infinite;
 }
@@ -103,6 +114,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .toast,
   .dot-pulse,
   .dot-in {
     animation: none;

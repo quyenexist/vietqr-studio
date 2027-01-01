@@ -18,6 +18,7 @@ import { ScanStatus } from "./ScanStatus";
 import { Stage } from "./Stage";
 import { StylePanel } from "./StylePanel";
 import { Toolbar } from "./Toolbar";
+import { Toast } from "./Toast";
 import { INITIAL_VIEW, zoomView, type ToolId, type View } from "./tools";
 import { useHistory } from "./useHistory";
 import { useVerifiedOutput } from "./useVerifiedOutput";
@@ -75,8 +76,8 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [hasImageError, setHasImageError] = useState(false);
   const [hasPhotoError, setHasPhotoError] = useState(false);
-  /** Tied to the artwork, so the note disappears after the next change. */
-  const [saved, setSaved] = useState<{ artwork: Artwork | null; note: "shared" | "downloaded" | "svgDownloaded" } | null>(null);
+  const [toast, setToast] = useState<{ text: string } | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
 
   const bank = banks.find(({ code }) => code === form.bankCode);
   const bin = bank?.bin;
@@ -202,11 +203,11 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
     if (verification.kind !== "done") return;
     const result = await saveImage(verification.blob, `${fileName}.png`);
     if (result === "cancelled") return;
-    setSaved({ artwork, note: result });
+    setToast({ text: text.save[result] });
   };
   const saveSvg = () => {
     downloadBlob(new Blob([rendered.svg], { type: "image/svg+xml" }), `${fileName}.svg`);
-    setSaved({ artwork, note: "svgDownloaded" });
+    setToast({ text: text.save.svgDownloaded });
   };
 
   const layers: LayerId[] = [
@@ -288,6 +289,7 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
               {Math.round(view.zoom * 100)}% · {text.view.fit}
             </button>
           )}
+          <Toast message={toast} onDone={hideToast} />
           {needsPicture && !photo && view.zoom === 1 && (
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap shadow-lg">
               <UploadButton
@@ -304,9 +306,6 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
         <div className="flex items-center justify-between gap-4 border-t border-ink/15 bg-paper px-3 py-1 md:py-2">
           <div className="min-w-0 flex-1">
             <ScanStatus verification={verification} isTransparent={design.transparent && !photo} />
-            <p role="status" className="text-center text-sm text-muted empty:hidden md:text-left">
-              {saved && saved.artwork === artwork ? text.save[saved.note] : ""}
-            </p>
           </div>
           <div className="hidden shrink-0 md:block">
             <SaveButton {...saveProps} className="button button-primary" />
