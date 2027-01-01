@@ -111,7 +111,7 @@ interface UploadButtonProps {
 
 export function UploadButton({ label, onFile }: UploadButtonProps) {
   return (
-    <label className="button has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+    <label className="button relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
       <DotIcon name="image" className="size-5" />
       {label}
       <input

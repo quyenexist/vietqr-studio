@@ -26,7 +26,7 @@ export function Studio() {
   const banks = useBanks();
   const [mode, setMode] = useState<"create" | "check">("create");
   return (
-    <div className={mode === "create" ? "flex h-dvh min-h-136 flex-col" : ""}>
+    <div className={mode === "create" ? "relative flex h-dvh min-h-136 flex-col overflow-hidden" : ""}>
       <header className="flex items-center justify-between gap-2 border-b border-ink/15 bg-paper/95 px-3 py-1 md:px-4 md:py-2">
         <h1 className="dot-brand text-2xl leading-none text-accent md:text-4xl">VietQR Studio</h1>
         <nav aria-label="Chế độ" className="flex gap-1">

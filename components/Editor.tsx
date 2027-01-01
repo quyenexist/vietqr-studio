@@ -326,7 +326,7 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
           </div>
         </div>
         <div
-          className={`h-[36dvh] overflow-y-auto overscroll-contain border-t border-ink/15 p-2 md:block md:h-auto md:min-h-0 md:flex-1 md:border-t-0 md:p-3 ${isPanelOpen ? "" : "hidden"}`}
+          className={`h-[36dvh] relative overflow-y-auto overscroll-contain border-t border-ink/15 p-2 md:block md:h-auto md:min-h-0 md:flex-1 md:border-t-0 md:p-3 ${isPanelOpen ? "" : "hidden"}`}
         >
           {tab === "info" && (
             <InfoPanel
