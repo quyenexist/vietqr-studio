@@ -7,6 +7,7 @@ Tạo mã VietQR theo phong cách riêng, tự kiểm tra quét ngay trên trìn
 - 24 kiểu thuộc ba nhóm: hình khối, dễ thương, nghệ thuật (có kiểu lồng ảnh của bạn vào mã).
 - Giao diện tiếng Việt và tiếng Anh.
 - Trình chỉnh kiểu Paint: bấm vào mã để chọn cả lớp hoặc một phần, khoanh vùng, tô bằng cọ, tẩy, phóng to, hoàn tác.
+- Tự đổi màu theo nền: mỗi phần của mã lấy màu đậm, tương phản với ảnh ngay phía sau.
 - Nền trong suốt, logo giữa mã cho mọi kiểu trừ ảnh chấm, in tên và số tài khoản dưới mã.
 - Ghép mã lên ảnh: kéo, phóng to, xoay bằng chuột, cảm ứng hoặc bàn phím.
 - Mỗi thay đổi được quét lại qua 6 điều kiện (gốc, thu nhỏ, mờ, xoay, nén, thiếu sáng) và so khớp nội dung.

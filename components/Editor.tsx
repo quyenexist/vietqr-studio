@@ -20,6 +20,7 @@ import { StylePanel } from "./StylePanel";
 import { Toolbar } from "./Toolbar";
 import { Toast } from "./Toast";
 import { INITIAL_VIEW, zoomView, type ToolId, type View } from "./tools";
+import { useAutoColor } from "./useAutoColor";
 import { useHistory } from "./useHistory";
 import { useVerifiedOutput } from "./useVerifiedOutput";
 
@@ -91,10 +92,14 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
     });
   }, [bin, form]);
   const caption = useMemo(() => createCaption(form, captionForm, bank), [form, captionForm, bank]);
-  const rendered = useMemo(() => renderQr(payload ?? SAMPLE_TEXT, design, caption), [payload, design, caption]);
+  const shown = useAutoColor({ text: payload ?? SAMPLE_TEXT, design, caption, photo, placement });
+  const rendered = useMemo(
+    () => renderQr(payload ?? SAMPLE_TEXT, shown.design, caption),
+    [payload, shown.design, caption],
+  );
   const artwork = useMemo<Artwork | null>(
-    () => (payload ? { payload, design, caption, photo, placement } : null),
-    [payload, design, caption, photo, placement],
+    () => (payload ? { payload, design: shown.design, caption, photo, placement: shown.placement } : null),
+    [payload, shown, caption, photo],
   );
   const verification = useVerifiedOutput(artwork);
 
@@ -125,6 +130,9 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
     });
   const changeDesign = (changes: Partial<Design>) =>
     editDesign(`design:${Object.keys(changes).join()}`, (current) => ({ ...current, ...changes }));
+  const setAutoColor = (autoColor: boolean) =>
+    // An opaque background would hide the photo that the colours should follow.
+    changeDesign(autoColor ? { autoColor, overrides: {}, ...(photo && { transparent: true }) } : { autoColor });
   const changePlacement = (changes: Partial<Placement>) =>
     change("placement", (current) => ({ ...current, placement: { ...current.placement, ...changes } }));
   const handleViewChange = useCallback((update: (view: View) => View) => setView(update), []);
@@ -140,7 +148,7 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
   };
   const select = (next: Selection | null) => {
     setSelection(next);
-    const current = next && selectionColor(design, next);
+    const current = next && selectionColor(shown.design, next);
     if (current) setColor(current);
   };
   const chooseColor = (next: string) => {
@@ -262,9 +270,9 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
         <div className="relative min-h-0 flex-1 bg-ink/10">
           <Stage
             rendered={rendered}
-            design={design}
+            design={shown.design}
             photo={photo}
-            placement={placement}
+            placement={shown.placement}
             isSample={!payload}
             tool={tool}
             brushRadius={brushRadius}
@@ -359,6 +367,7 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
           {tab === "layers" && (
             <LayerPanel
               design={design}
+              shown={shown.design}
               layers={layers}
               selection={activeSelection}
               onSelect={(next) => {
@@ -366,17 +375,21 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
                 select(next);
               }}
               onChange={changeDesign}
+              onAutoColor={setAutoColor}
             />
           )}
           {tab === "photo" && (
               <PhotoPanel
                 hasPhoto={photo !== null}
                 isTransparent={design.transparent}
+                isAutoColor={design.autoColor}
+                hasAutoPlate={shown.hasAutoPlate}
                 placement={placement}
                 hasError={hasPhotoError}
                 onPhoto={choosePhoto}
                 onRemove={removePhoto}
                 onChange={changePlacement}
+                onAutoColor={setAutoColor}
                 onTransparent={(transparent) => changeDesign({ transparent })}
                 onReset={() => changePlacement(DEFAULT_PLACEMENT)}
               />

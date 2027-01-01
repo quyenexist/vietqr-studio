@@ -38,6 +38,8 @@ export interface Design {
   /** Colours of single parts, keyed as in lib/regions.ts. They win over `colors`. */
   overrides: Record<string, string>;
   transparent: boolean;
+  /** Colours follow what is behind the code; see lib/auto-color.ts. */
+  autoColor: boolean;
   /** 0.6–1, relative to the style's full dot size. */
   dotScale: number;
   /** Data URL of the picture behind the dots; only "halftone" shows it. */
@@ -112,6 +114,7 @@ export function createDesign(style: StyleId): Design {
     colors: STYLE_COLORS[style],
     overrides: {},
     transparent: false,
+    autoColor: false,
     dotScale: 1,
     picture: null,
     logo: null,

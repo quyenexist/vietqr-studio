@@ -37,8 +37,8 @@ export interface Text {
     transparent: string;
     lowContrast: string;
     transparentToggle: string;
-    gradientToggle: string;
-    gradientEnd: string;
+    autoColor: string;
+    autoColorHint: string;
     palettes: string;
     palette: (name: string) => string;
     reset: string;
@@ -102,6 +102,7 @@ export interface Text {
     | "x"
     | "y"
     | "plate"
+    | "autoPlate"
     | "reset"
   >;
   save: Labels<"button" | "pngNote" | "svgNote" | "shared" | "downloaded" | "svgDownloaded">;
@@ -183,8 +184,8 @@ const vi: Text = {
     transparent: "trong suốt",
     lowContrast: "Có phần của mã gần giống màu nền hoặc sáng hơn nền. Nhiều máy sẽ khó quét.",
     transparentToggle: "Nền trong suốt",
-    gradientToggle: "Chấm chuyển màu",
-    gradientEnd: "Màu cuối của chấm",
+    autoColor: "Tự đổi màu theo nền",
+    autoColorHint: "Mỗi phần của mã tự lấy màu đậm, tương phản với nền ngay phía sau.",
     palettes: "Bảng màu sẵn",
     palette: (name) => `Bảng màu ${name}`,
     reset: "Đặt lại màu",
@@ -306,6 +307,7 @@ const vi: Text = {
     x: "Ngang",
     y: "Dọc",
     plate: "Lót nền mờ cho dễ quét",
+    autoPlate: "Ảnh chỗ này quá tối nên app đã lót nền mờ.",
     reset: "Đặt lại vị trí",
   },
   save: {
@@ -416,8 +418,8 @@ const en: Text = {
     transparent: "transparent",
     lowContrast: "Part of the code is too close to the background colour, or lighter than it. Many phones will struggle.",
     transparentToggle: "Transparent background",
-    gradientToggle: "Gradient dots",
-    gradientEnd: "Gradient end colour",
+    autoColor: "Match colours to the background",
+    autoColorHint: "Each part of the code takes a dark colour that stands out from what is behind it.",
     palettes: "Colour presets",
     palette: (name) => `${name} palette`,
     reset: "Reset colours",
@@ -539,6 +541,7 @@ const en: Text = {
     x: "Horizontal",
     y: "Vertical",
     plate: "Soft plate for easier scanning",
+    autoPlate: "The photo is too dark here, so a soft plate was added.",
     reset: "Reset position",
   },
   save: {

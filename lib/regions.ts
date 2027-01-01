@@ -179,6 +179,8 @@ export function paintLayer(design: Design, layer: ColorPart, color: string): Des
     overrides,
     colors: { ...design.colors, [layer]: color, ...(layer === "dots" && { dotsEnd: null }) },
     transparent: layer === "background" ? false : design.transparent,
+    // A new background is something to adapt to; any other colour is a choice of its own.
+    autoColor: layer === "background" && design.autoColor,
   };
 }
 

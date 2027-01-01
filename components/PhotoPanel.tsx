@@ -7,17 +7,20 @@ export const SIZE_RANGE = { min: 0.2, max: 1.2 };
 interface PhotoPanelProps {
   hasPhoto: boolean;
   isTransparent: boolean;
+  isAutoColor: boolean;
+  hasAutoPlate: boolean;
   placement: Placement;
   hasError: boolean;
   onPhoto: (file: File) => void;
   onRemove: () => void;
   onChange: (change: Partial<Placement>) => void;
   onTransparent: (isTransparent: boolean) => void;
+  onAutoColor: (isOn: boolean) => void;
   onReset: () => void;
 }
 
 export function PhotoPanel(props: PhotoPanelProps) {
-  const { hasPhoto, isTransparent, placement, hasError, onPhoto, onRemove, onChange, onTransparent, onReset } = props;
+  const { hasPhoto, isTransparent, isAutoColor, hasAutoPlate, onAutoColor, placement, hasError, onPhoto, onRemove, onChange, onTransparent, onReset } = props;
   const { photo: text, common, layerPanel } = useText();
   return (
     <Section icon="image" title={text.title}>
@@ -50,7 +53,9 @@ export function PhotoPanel(props: PhotoPanelProps) {
           <Slider label={text.x} value={placement.x * 100} min={0} max={100} onChange={(value) => onChange({ x: value / 100 })} />
           <Slider label={text.y} value={placement.y * 100} min={0} max={100} onChange={(value) => onChange({ y: value / 100 })} />
           <Toggle label={layerPanel.transparentToggle} checked={isTransparent} onChange={onTransparent} />
-          {isTransparent && (
+          <Toggle label={layerPanel.autoColor} checked={isAutoColor} onChange={onAutoColor} />
+          {hasAutoPlate && <p className="text-sm text-muted">{text.autoPlate}</p>}
+          {isTransparent && !hasAutoPlate && (
             <Toggle label={text.plate} checked={placement.plate} onChange={(plate) => onChange({ plate })} />
           )}
           <button type="button" className="button" onClick={onReset}>
