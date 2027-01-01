@@ -1,4 +1,4 @@
 import { STYLE_IDS } from "@/lib/design";
 import { testStyles } from "./scan-helpers";
 
-testStyles(STYLE_IDS.slice(0, 3));
+testStyles(STYLE_IDS.slice(0, 4));

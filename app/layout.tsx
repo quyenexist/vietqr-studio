@@ -19,7 +19,7 @@ const dots = Handjet({
 export const metadata: Metadata = {
   metadataBase: new URL("https://vietqr-studio.vercel.app"),
   description:
-    "Tạo mã VietQR với 9 kiểu, đổi màu, thêm logo, ghép lên ảnh và tự kiểm tra quét. Số tài khoản và ảnh không rời khỏi máy bạn.",
+    "Tạo mã VietQR với 24 kiểu, đổi màu, thêm logo, ghép lên ảnh và tự kiểm tra quét. Số tài khoản và ảnh không rời khỏi máy bạn.",
   openGraph: { title: TEXTS.vi.title, type: "website", locale: "vi_VN", siteName: "VietQR Studio" },
 };
 

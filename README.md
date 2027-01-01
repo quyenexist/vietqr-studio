@@ -2,11 +2,12 @@
 
 Tạo mã VietQR theo phong cách riêng, tự kiểm tra quét ngay trên trình duyệt: <https://vietqr-studio.vercel.app>
 
-![9 kiểu mã, ảnh do app tự vẽ; quét ra địa chỉ trang web](assets/styles.png)
+![24 kiểu mã, ảnh do app tự vẽ; quét ra địa chỉ trang web](assets/styles.png)
 
-- 9 kiểu: tim, chuyển màu, lá, ảnh chấm, vẽ tay, logo giữa, sao, khung tròn, hoa.
+- 24 kiểu thuộc ba nhóm: hình khối, dễ thương, nghệ thuật (có kiểu lồng ảnh của bạn vào mã).
+- Giao diện tiếng Việt và tiếng Anh.
 - Trình chỉnh kiểu Paint: bấm vào mã để chọn cả lớp hoặc một phần, khoanh vùng, tô bằng cọ, tẩy, phóng to, hoàn tác.
-- Nền trong suốt, logo riêng, in tên và số tài khoản dưới mã.
+- Nền trong suốt, logo giữa mã cho mọi kiểu trừ ảnh chấm, in tên và số tài khoản dưới mã.
 - Ghép mã lên ảnh: kéo, phóng to, xoay bằng chuột, cảm ứng hoặc bàn phím.
 - Mỗi thay đổi được quét lại qua 6 điều kiện (gốc, thu nhỏ, mờ, xoay, nén, thiếu sáng) và so khớp nội dung.
 - Lưu ảnh PNG hoặc SVG. Trên điện thoại, nút **Lưu ảnh** mở bảng chia sẻ để lưu vào thư viện ảnh.
@@ -44,5 +45,5 @@ pnpm lint && pnpm typecheck && pnpm test
 
 ## Nguồn tham khảo
 
-- Ý tưởng 9 kiểu mã: [@iam.tay.le trên Threads](https://www.threads.com/@iam.tay.le). Phần vẽ mã trong repo này được viết lại từ đầu.
+- Ý tưởng các kiểu mã ban đầu: [@iam.tay.le trên Threads](https://www.threads.com/@iam.tay.le). Phần vẽ mã trong repo này được viết lại từ đầu.
 - Danh sách và logo ngân hàng: [VietQR.io](https://vietqr.io).

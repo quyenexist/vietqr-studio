@@ -1,8 +1,8 @@
 /** The style picker shows one group at a time. */
 export const STYLE_GROUPS = {
-  shapes: ["fluid", "leaf"],
-  cute: ["heart", "star", "flower"],
-  art: ["halftone", "doodle", "gradient", "round"],
+  shapes: ["classic", "dots", "fluid", "rows", "columns", "diamond", "hexagon", "leaf"],
+  cute: ["heart", "star", "flower", "clover", "paw", "cat", "fish", "drop"],
+  art: ["halftone", "doodle", "gradient", "round", "bubbles", "sparkle", "stitch", "confetti"],
 } as const;
 export type StyleGroup = keyof typeof STYLE_GROUPS;
 export type StyleId = (typeof STYLE_GROUPS)[StyleGroup][number];
@@ -65,15 +65,30 @@ const palette = (
 });
 
 export const STYLE_COLORS: Record<StyleId, Colors> = {
+  classic: palette("#ffffff", "#111111"),
+  dots: palette("#dff3f2", "#0f4c5c"),
   fluid: palette("#dceaff", "#1a3a8f"),
+  rows: palette("#fde7d3", "#7a2e0e", { eyeBall: "#b4470b" }),
+  columns: palette("#e4ecf5", "#22405f", { eyeBall: "#0b6e8a" }),
+  diamond: palette("#e6e4fb", "#35246e", { eyeBall: "#8c1455" }),
+  hexagon: palette("#fff0c2", "#5c3a00", { eyeBall: "#9a4a00" }),
   leaf: palette("#daf0dc", "#1e4a3d"),
   heart: palette("#ffdbe8", "#85184a"),
   star: palette("#fff2db", "#1b2a6b", { eyeFrame: "#8a2a0c" }),
   flower: palette("#f3def5", "#5a2346"),
+  clover: palette("#e9f5d3", "#25561f"),
+  paw: palette("#fbe6dc", "#5d3423", { eyeBall: "#a8324a" }),
+  cat: palette("#ffe9c7", "#2f2a3a", { eyeBall: "#9c4a06" }),
+  fish: palette("#d5f0f7", "#0b4a6f", { eyeBall: "#b0401c" }),
+  drop: palette("#dbeafe", "#123c86"),
   halftone: palette("#ffffff", "#13203a"),
   doodle: palette("#ffe8a6", "#232226"),
   gradient: palette("#ece6ff", "#3f2f9f", { dotsEnd: "#8c1455", eyeBall: "#8c1455", smallEye: "#731a6b" }),
   round: palette("#ffdfcd", "#7d2a0c"),
+  bubbles: palette("#e0f7ee", "#0c5a52", { dotsEnd: "#1d3f91", smallEye: "#16506c", eyeBall: "#1d3f91" }),
+  sparkle: palette("#f6ecff", "#4a1d7a", { eyeBall: "#8f1d5c" }),
+  stitch: palette("#fbf3e6", "#9b1c2e", { eyeBall: "#1f4d3a" }),
+  confetti: palette("#fff6d9", "#a01f4f", { dotsEnd: "#274c9b", smallEye: "#3b4590", eyeBall: "#274c9b" }),
 };
 
 export type PaletteId = "ink" | "paper" | "plum" | "forest" | "sunset" | "mono";

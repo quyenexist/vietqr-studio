@@ -4,11 +4,21 @@ import { drawDoodles, noise, type DoodleDrawing, type Polyline } from "./doodles
 import { partKey } from "./regions";
 import { createMatrix, type Ecc, type QrMatrix } from "./qr";
 import {
+  cat,
   circle,
+  clover,
+  diamond,
+  drop,
+  fish,
   flower,
   heart,
+  hexagon,
+  paw,
   roundedRect,
+  scrap,
+  sparkle,
   star,
+  stitch,
   UNIT,
   type Corners,
 } from "./shapes";
@@ -32,21 +42,39 @@ export interface RenderedQr {
   ringRadius: number;
 }
 
-type EyeShape = "rounded" | "circle" | "leaf";
+type EyeShape = "rounded" | "circle" | "leaf" | "square";
 
 /** Styles not listed here have rounded eyes. */
 const EYE_SHAPES: Partial<Record<StyleId, EyeShape>> = {
+  classic: "square",
+  dots: "circle",
   fluid: "circle",
   leaf: "leaf",
   flower: "circle",
+  clover: "leaf",
+  paw: "circle",
+  fish: "circle",
+  drop: "circle",
   round: "circle",
+  bubbles: "circle",
+  stitch: "square",
 };
 
 /** Styles that only need one shape per dark module. */
 const STAMPS: Partial<Record<StyleId, (cx: number, cy: number, scale: number) => string>> = {
+  diamond,
+  hexagon,
   heart,
   star,
   flower,
+  clover,
+  paw,
+  cat,
+  fish,
+  drop,
+  sparkle,
+  stitch,
+  dots: (cx, cy, scale) => circle(cx, cy, 4.6 * scale),
   round: (cx, cy, scale) => circle(cx, cy, 4.5 * scale),
   halftone: (cx, cy, scale) => circle(cx, cy, HALFTONE_RADIUS * scale),
 };
@@ -66,6 +94,7 @@ const escapeXml = (text: string) =>
 
 function eyeCorners(shape: EyeShape, size: number): Corners {
   if (shape === "circle") return [size / 2, size / 2, size / 2, size / 2];
+  if (shape === "square") return [0, 0, 0, 0];
   const r = size * 0.28;
   return shape === "leaf" ? [0, size * 0.4, 0, size * 0.4] : [r, r, r, r];
 }
@@ -78,6 +107,17 @@ function ring(x: number, y: number, modules: number, shape: EyeShape): string {
     roundedRect(x, y, outer, eyeCorners(shape, outer)) +
     roundedRect(x + UNIT, y + UNIT, inner, eyeCorners(shape, inner))
   );
+}
+
+/** A piece of a stripe; `before` and `after` tell whether the stripe goes on. */
+function stripe(x: number, y: number, scale: number, vertical: boolean, before: boolean, after: boolean): string {
+  const thickness = 8.2 * scale;
+  const inset = (UNIT - thickness) / 2;
+  const start = before ? 0 : thickness / 2;
+  const end = after ? 0 : thickness / 2;
+  return vertical
+    ? roundedRect(x * UNIT + inset, y * UNIT, thickness, [start, start, end, end], UNIT)
+    : roundedRect(x * UNIT, y * UNIT + inset, UNIT, [start, end, end, start], thickness);
 }
 
 /** Modules that merge with their neighbours; only free-standing corners are rounded. */
@@ -156,12 +196,28 @@ function drawModules(qr: QrMatrix, design: Design, paint: string, isHidden: (x: 
         continue;
       }
       const add = (path: string) => addPath(layers.fill, colorOf(x, y), path);
+      const isFilled = (i: number, j: number) => qr.isDark(i, j) && isDrawn(i, j);
       const drawStamp = STAMPS[style];
       if (drawStamp) {
         add(drawStamp(cx, cy, scale));
         continue;
       }
       switch (style) {
+        case "classic":
+          add(roundedRect(cx - 5 * scale, cy - 5 * scale, UNIT * scale, [0, 0, 0, 0]));
+          break;
+        case "rows":
+          add(stripe(x, y, scale, false, isFilled(x - 1, y), isFilled(x + 1, y)));
+          break;
+        case "columns":
+          add(stripe(x, y, scale, true, isFilled(x, y - 1), isFilled(x, y + 1)));
+          break;
+        case "bubbles":
+          add(circle(cx, cy, (3.7 + noise(x, y) * 1.5) * scale));
+          break;
+        case "confetti":
+          add(scrap(cx, cy, scale, (noise(x, y) - 0.5) * 1.2));
+          break;
         case "gradient":
         case "fluid":
         case "leaf":
