@@ -14,8 +14,6 @@ interface Verified {
   cause: CauseCode | null;
   /** The exact image that was scanned, apart from transparency. */
   blob: Blob;
-  /** True when the code just became readable, as opposed to staying readable. */
-  isNewPass: boolean;
 }
 
 interface Failed {
@@ -50,15 +48,7 @@ export function useVerifiedOutput(artwork: Artwork | null): Verification {
         if (isStale) return;
         const verdict = judge(outcome);
         const show = (cause: CauseCode | null) =>
-          setResult((previous) => ({
-            kind: "done",
-            artwork,
-            verdict,
-            outcome,
-            cause,
-            blob,
-            isNewPass: verdict === "green" && !(previous?.kind === "done" && previous.verdict === "green"),
-          }));
+          setResult({ kind: "done", artwork, verdict, outcome, cause, blob });
         show(null);
         if (verdict === "green") return;
         const cause = await findCause(artwork, () => isStale);

@@ -8,7 +8,6 @@ import { designImage, renderQr } from "@/lib/render";
 import { buildPayload, isValidAccount } from "@/lib/vietqr";
 import { BRUSH_SIZES, ColorBar } from "./ColorBar";
 import { DotIcon, type DotIconName } from "./DotIcon";
-import { Fireworks } from "./Fireworks";
 import { formatAmount, InfoPanel, type CaptionForm, type TransferForm } from "./InfoPanel";
 import { LayerPanel } from "./LayerPanel";
 import { PhotoPanel } from "./PhotoPanel";
@@ -287,7 +286,6 @@ export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }
               {Math.round(view.zoom * 100)}% · Vừa khung
             </button>
           )}
-          {verification.kind === "done" && verification.isNewPass && <Fireworks />}
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-ink/15 bg-paper px-3 py-1 md:py-2">

@@ -94,20 +94,6 @@ body {
   }
 }
 
-@keyframes burst {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.4);
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(1);
-  }
-}
-
 .dot-pulse {
   animation: dot-pulse 0.9s ease-in-out infinite;
 }
@@ -116,17 +102,9 @@ body {
   animation: dot-in 0.2s ease-out both;
 }
 
-.burst {
-  animation: burst 0.9s ease-out both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dot-pulse,
   .dot-in {
     animation: none;
-  }
-
-  .burst {
-    display: none;
   }
 }
