@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.vercel/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+coverage/
+# Copied from zxing-wasm by scripts/copy-wasm.mjs
+public/zxing_reader.wasm
+# Local design references and spike scripts, not meant for the public repo
+docs/
