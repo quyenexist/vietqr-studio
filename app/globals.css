@@ -58,7 +58,14 @@ body {
   }
 
   .dot-title {
-    @apply font-dot text-2xl leading-tight font-semibold tracking-wide;
+    @apply text-2xl leading-tight;
+  }
+
+  /* Round dots on a fine grid; heavier settings close the gap under the dot of "i". */
+  .dot-title,
+  .dot-brand {
+    @apply font-dot font-semibold tracking-wide;
+    font-variation-settings: "ELGR" 2, "ELSH" 2;
   }
 
   .slider {

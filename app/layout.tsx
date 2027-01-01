@@ -10,6 +10,7 @@ const body = Be_Vietnam_Pro({
 });
 const dots = Handjet({
   subsets: ["latin", "vietnamese"],
+  axes: ["ELGR", "ELSH"],
   variable: "--font-handjet",
 });
 

@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES } from "@/lib/messages";
-import { CONDITION_IDS, type ConditionId } from "@/lib/scan-types";
+import { CONDITION_IDS, type ConditionId, type ReadErrorCode } from "@/lib/scan-types";
 import { DotIcon } from "./DotIcon";
 import type { Verdict, Verification } from "./useVerifiedOutput";
 
@@ -17,6 +17,9 @@ const LOOKS: Record<Verdict, { icon: "check" | "warn" | "cross"; color: string; 
   yellow: { icon: "warn", color: "text-amber-800", title: "Có máy sẽ khó quét" },
   red: { icon: "cross", color: "text-red-700", title: "Chưa dùng được" },
 };
+
+/** "Pick a clearer photo" only makes sense for uploads, not for a code made here. */
+const creatorMessage = (code: ReadErrorCode) => ERROR_MESSAGES[code === "QR_NOT_FOUND" ? "QR_DAMAGED" : code];
 
 interface ScanStatusProps {
   verification: Verification;
@@ -58,10 +61,8 @@ function StatusBody({ verification, isTransparent }: ScanStatusProps) {
         <DotIcon name={look.icon} className="size-7" animated />
         {look.title}
       </p>
-      {code && verdict === "red" && outcome.error && cause && (
-        <p className="text-sm">{ERROR_MESSAGES[outcome.error]}</p>
-      )}
-      {code && (verdict === "red" || cause) && <p className="text-sm">{ERROR_MESSAGES[code]}</p>}
+      {verdict === "red" && !cause && outcome.error && <p className="text-sm">{creatorMessage(outcome.error)}</p>}
+      {cause && <p className="text-sm">{ERROR_MESSAGES[cause]}</p>}
       {verdict === "yellow" && !cause && (
         <p className="text-sm">Hãy thử chấm to hơn, logo nhỏ hơn hoặc màu đậm hơn.</p>
       )}

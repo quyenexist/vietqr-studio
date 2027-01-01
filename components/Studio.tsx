@@ -63,8 +63,8 @@ export function Studio() {
   const [mode, setMode] = useState<"create" | "check">("create");
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 md:pb-8">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 md:py-5">
-        <h1 className="font-dot text-3xl leading-none font-bold tracking-wide text-accent md:text-5xl">VietQR Studio</h1>
+      <header className="flex items-center justify-between gap-2 py-2 md:py-5">
+        <h1 className="dot-brand text-2xl leading-none text-accent min-[390px]:text-3xl md:text-5xl">VietQR Studio</h1>
         <nav aria-label="Chế độ" className="flex gap-1 rounded-xl border border-ink/15 bg-white/80 p-1">
           {(["create", "check"] as const).map((id) => (
             <button
@@ -72,7 +72,7 @@ export function Studio() {
               type="button"
               aria-pressed={mode === id}
               onClick={() => setMode(id)}
-              className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold hover:text-accent aria-pressed:bg-accent aria-pressed:text-white"
+              className="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold whitespace-nowrap md:px-3 md:text-base hover:text-accent aria-pressed:bg-accent aria-pressed:text-white"
             >
               {id === "create" ? "Tạo mã" : "Kiểm tra mã"}
             </button>
@@ -183,9 +183,9 @@ function Creator({ banks }: { banks: Bank[] }) {
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-ink/15 bg-paper/95 px-4 py-2 [--stage:min(36svh,17rem)] md:order-2 md:top-4 md:mx-0 md:rounded-2xl md:border md:bg-white/80 md:p-4 md:[--stage:min(52svh,30rem)]">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-ink/15 bg-paper/95 px-4 py-2 [--stage:min(28svh,15rem)] md:order-2 md:top-4 md:mx-0 md:rounded-2xl md:border md:bg-white/80 md:p-4 md:[--stage:min(52svh,30rem)]">
         <div className="relative grid gap-2">
-          <div className="grid min-h-(--stage) items-center">
+          <div className="grid min-h-(--stage) items-center md:min-h-0">
             <Stage
               rendered={rendered}
               design={design}
