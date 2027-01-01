@@ -1,5 +1,6 @@
 import type { Bank } from "@/lib/banks";
 import { isValidAccount, MAX_ACCOUNT_LENGTH, MAX_AMOUNT_DIGITS, MAX_NOTE_LENGTH, toPlainNote } from "@/lib/vietqr";
+import { BankPicker } from "./BankPicker";
 import { Field, Section, Toggle } from "./controls";
 
 export interface TransferForm {
@@ -34,23 +35,7 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
   const isAccountInvalid = form.account !== "" && !isValidAccount(form.account);
   return (
     <Section icon="info" title="Thông tin">
-      <Field label="Ngân hàng">
-        {(props) => (
-          <select
-            {...props}
-            className="field"
-            value={form.bankCode}
-            onChange={(event) => onFormChange({ bankCode: event.target.value })}
-          >
-            <option value="">Chọn ngân hàng</option>
-            {banks.map((bank) => (
-              <option key={bank.code} value={bank.code}>
-                {bank.shortName} – {bank.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <BankPicker banks={banks} value={form.bankCode} onChange={(bankCode) => onFormChange({ bankCode })} />
       <Field
         label="Số tài khoản"
         error={isAccountInvalid ? `Chỉ gồm chữ và số, tối đa ${MAX_ACCOUNT_LENGTH} ký tự.` : undefined}
@@ -68,7 +53,7 @@ export function InfoPanel({ banks, form, caption, onFormChange, onCaptionChange 
           />
         )}
       </Field>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4">
         <Field label="Số tiền (không bắt buộc)">
           {(props) => (
             <input

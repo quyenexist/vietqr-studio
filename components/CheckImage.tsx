@@ -3,6 +3,7 @@ import { bankNameByBin, type Bank } from "@/lib/banks";
 import { ERROR_MESSAGES } from "@/lib/messages";
 import type { InspectOutcome } from "@/lib/scan-types";
 import { inspectImage } from "@/lib/scanner";
+import { BankLogo } from "./BankPicker";
 import { Section, UploadButton } from "./controls";
 import { DotIcon } from "./DotIcon";
 import { formatAmount } from "./InfoPanel";
@@ -85,6 +86,7 @@ function Result({ outcome, banks }: { outcome: InspectOutcome; banks: Bank[] }) 
     );
   }
   const { bin, account, amount, note } = outcome.info;
+  const bank = banks.find((item) => item.bin === bin);
   const rows = [
     ["Ngân hàng", bankNameByBin(banks, bin) ?? `Không rõ (mã ${bin})`],
     ["Số tài khoản", account],
@@ -101,7 +103,10 @@ function Result({ outcome, banks }: { outcome: InspectOutcome; banks: Bank[] }) 
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted">{label}</dt>
-            <dd className="font-semibold break-all">{value}</dd>
+            <dd className="flex items-center gap-2 font-semibold break-all">
+              {label === "Ngân hàng" && bank && <BankLogo bank={bank} />}
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

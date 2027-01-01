@@ -28,7 +28,7 @@ interface ScanStatusProps {
 
 export function ScanStatus({ verification, isTransparent }: ScanStatusProps) {
   return (
-    <div role="status" className="min-h-14 text-center md:min-h-40">
+    <div role="status" className="grid min-h-12 content-center text-center md:min-h-20 md:justify-items-start md:text-left">
       <StatusBody verification={verification} isTransparent={isTransparent} />
     </div>
   );
@@ -36,11 +36,11 @@ export function ScanStatus({ verification, isTransparent }: ScanStatusProps) {
 
 function StatusBody({ verification, isTransparent }: ScanStatusProps) {
   if (verification.kind === "empty") {
-    return <p className="text-muted">Đây là hình minh hoạ. Nhập ngân hàng và số tài khoản để tạo mã.</p>;
+    return <p className="text-sm text-muted">Đây là hình minh hoạ. Nhập ngân hàng và số tài khoản để tạo mã.</p>;
   }
   if (verification.kind === "pending") {
     return (
-      <p className="flex items-center justify-center gap-2 text-muted">
+      <p className="flex items-center justify-center gap-2 text-muted md:justify-start">
         <DotIcon name="loading" className="size-7 text-accent" />
         Đang quét thử…
       </p>
@@ -56,9 +56,9 @@ function StatusBody({ verification, isTransparent }: ScanStatusProps) {
   const look = LOOKS[verdict];
   const code = cause ?? outcome.error;
   return (
-    <div className="grid justify-items-center gap-1">
-      <p className={`dot-title flex items-center justify-center gap-2 ${look.color}`}>
-        <DotIcon name={look.icon} className="size-7" animated />
+    <div className="grid justify-items-center gap-0.5 md:justify-items-start">
+      <p className={`dot-title flex items-center gap-2 text-xl! md:text-2xl! ${look.color}`}>
+        <DotIcon name={look.icon} className="size-6" animated />
         {look.title}
       </p>
       {verdict === "red" && !cause && outcome.error && <p className="text-sm">{creatorMessage(outcome.error)}</p>}
@@ -72,7 +72,7 @@ function StatusBody({ verification, isTransparent }: ScanStatusProps) {
         </p>
       )}
       {code && <p className="font-mono text-xs text-muted">Mã lỗi: {code}</p>}
-      <ul className="hidden flex-wrap justify-center gap-x-3 gap-y-1 text-sm md:flex">
+      <ul className="hidden flex-wrap gap-x-3 gap-y-1 text-sm md:flex">
         {CONDITION_IDS.map((id) => {
           const isPassed = outcome.passed.includes(id);
           return (

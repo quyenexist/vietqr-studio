@@ -1,0 +1,383 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Bank } from "@/lib/banks";
+import { DEFAULT_PLACEMENT, type Artwork, type Photo, type Placement } from "@/lib/compose";
+import { createDesign, STYLES, type Caption, type Design, type StyleId } from "@/lib/design";
+import { canvasToBlob, downloadBlob, loadImage, saveImage } from "@/lib/files";
+import { paintKeys, paintSelection, selectionColor, type LayerId, type Selection } from "@/lib/regions";
+import { designImage, renderQr } from "@/lib/render";
+import { buildPayload, isValidAccount } from "@/lib/vietqr";
+import { BRUSH_SIZES, ColorBar } from "./ColorBar";
+import { DotIcon, type DotIconName } from "./DotIcon";
+import { Fireworks } from "./Fireworks";
+import { formatAmount, InfoPanel, type CaptionForm, type TransferForm } from "./InfoPanel";
+import { LayerPanel } from "./LayerPanel";
+import { PhotoPanel } from "./PhotoPanel";
+import { SaveButton } from "./SaveButton";
+import { ScanStatus } from "./ScanStatus";
+import { Stage } from "./Stage";
+import { StylePanel } from "./StylePanel";
+import { Toolbar } from "./Toolbar";
+import { INITIAL_VIEW, zoomView, type ToolId, type View } from "./tools";
+import { useHistory } from "./useHistory";
+import { useVerifiedOutput } from "./useVerifiedOutput";
+
+/** Not a bank transfer, so scanning the placeholder can never send money anywhere. */
+const SAMPLE_TEXT = "VietQR Studio: nhap ngan hang va so tai khoan de tao ma cua ban".padEnd(91, ".");
+const UNREADABLE_IMAGE = "Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.";
+const LOGO_MAX_SIDE = 800;
+
+const TABS: { id: TabId; label: string; icon: DotIconName }[] = [
+  { id: "info", label: "Thông tin", icon: "info" },
+  { id: "style", label: "Kiểu", icon: "style" },
+  { id: "layers", label: "Lớp", icon: "layers" },
+  { id: "photo", label: "Ảnh", icon: "image" },
+];
+type TabId = "info" | "style" | "layers" | "photo";
+
+/** What undo and redo step through. */
+interface Edit {
+  design: Design;
+  placement: Placement;
+}
+
+function createCaption(form: TransferForm, caption: CaptionForm, bank: Bank | undefined): Caption | undefined {
+  if (!caption.enabled) return undefined;
+  return {
+    name: caption.showName ? caption.name.trim() : "",
+    account: caption.showAccount ? form.account : "",
+    bank: caption.showBank ? (bank?.shortName ?? "") : "",
+    amount: caption.showAmount && form.amount ? `${formatAmount(form.amount)} đ` : "",
+  };
+}
+
+export function Editor({ banks, isActive }: { banks: Bank[]; isActive: boolean }) {
+  const [tab, setTab] = useState<TabId>("info");
+  /** Phones can fold the panel away to give the canvas the whole screen. */
+  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  const [form, setForm] = useState<TransferForm>({ bankCode: "", account: "", amount: "", note: "" });
+  const [captionForm, setCaptionForm] = useState<CaptionForm>({
+    enabled: false,
+    name: "",
+    showName: true,
+    showAccount: true,
+    showBank: true,
+    showAmount: true,
+  });
+  const edit = useHistory<Edit>(() => ({ design: createDesign("heart"), placement: DEFAULT_PLACEMENT }));
+  const { change, undo, redo } = edit;
+  const { design, placement } = edit.present;
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [tool, setTool] = useState<ToolId>("select");
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [color, setColor] = useState("#0004a6");
+  const [brushRadius, setBrushRadius] = useState(BRUSH_SIZES[1].radius);
+  const [view, setView] = useState<View>(INITIAL_VIEW);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  /** Tied to the artwork, so the note disappears after the next change. */
+  const [saved, setSaved] = useState<{ artwork: Artwork | null; note: string } | null>(null);
+
+  const bank = banks.find(({ code }) => code === form.bankCode);
+  const bin = bank?.bin;
+  const payload = useMemo(() => {
+    if (!bin || !isValidAccount(form.account)) return null;
+    return buildPayload({
+      bin,
+      account: form.account,
+      amount: form.amount ? Number(form.amount) : undefined,
+      note: form.note,
+    });
+  }, [bin, form]);
+  const caption = useMemo(() => createCaption(form, captionForm, bank), [form, captionForm, bank]);
+  const rendered = useMemo(() => renderQr(payload ?? SAMPLE_TEXT, design, caption), [payload, design, caption]);
+  const artwork = useMemo<Artwork | null>(
+    () => (payload ? { payload, design, caption, photo, placement } : null),
+    [payload, design, caption, photo, placement],
+  );
+  const verification = useVerifiedOutput(artwork);
+
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Text fields keep their own undo.
+      const isTyping = event.target instanceof HTMLElement && event.target.matches("input:not([type=range], [type=checkbox]), select");
+      if (isTyping) return;
+      if (event.key === "Escape") setSelection(null);
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isActive, undo, redo]);
+
+  const editDesign = (tag: string, update: (design: Design) => Design) =>
+    change(tag, (current) => {
+      const next = update(current.design);
+      return next === current.design ? current : { ...current, design: next };
+    });
+  const changeDesign = (changes: Partial<Design>) =>
+    editDesign(`design:${Object.keys(changes).join()}`, (current) => ({ ...current, ...changes }));
+  const changePlacement = (changes: Partial<Placement>) =>
+    change("placement", (current) => ({ ...current, placement: { ...current.placement, ...changes } }));
+  const handleViewChange = useCallback((update: (view: View) => View) => setView(update), []);
+
+  /** On phones the panel would hide the colours that the next step needs. */
+  const showColors = () => {
+    if (tab !== "layers") setIsPanelOpen(false);
+  };
+  const chooseTool = (next: ToolId) => {
+    showColors();
+    setTool(next);
+    if (next === "brush" || next === "eraser") setSelection(null);
+  };
+  const select = (next: Selection | null) => {
+    setSelection(next);
+    const current = next && selectionColor(design, next);
+    if (current) setColor(current);
+  };
+  const chooseColor = (next: string) => {
+    setColor(next);
+    if (!selection) return;
+    const target = `${selection.layer}:${selection.whole}:${selection.keys.join(" ")}`;
+    editDesign(`color:${target}`, (current) => paintSelection(current, selection, next));
+  };
+  const hasOwnColor =
+    selection !== null && !selection.whole && selection.keys.some((key) => key in design.overrides);
+
+  const chooseStyle = (style: StyleId) => {
+    // Parts sit elsewhere in the next style.
+    setSelection(null);
+    editDesign("style", (current) => {
+      // Colours the user picked survive a style change; untouched presets follow the style.
+      const isPreset = current.colors === STYLES[current.style].colors;
+      return { ...current, style, colors: isPreset ? STYLES[style].colors : current.colors };
+    });
+  };
+
+  const chooseImage = async (file: File) => {
+    try {
+      const canvas = await loadImage(file, LOGO_MAX_SIDE);
+      setImageError(null);
+      changeDesign({ image: canvas.toDataURL("image/png") });
+    } catch {
+      setImageError(UNREADABLE_IMAGE);
+    }
+  };
+
+  const choosePhoto = async (file: File) => {
+    try {
+      const canvas = await loadImage(file);
+      const url = URL.createObjectURL(await canvasToBlob(canvas));
+      setPhotoError(null);
+      setPhoto({ canvas, url });
+      setView(INITIAL_VIEW);
+      setSelection(null);
+      setTool("move");
+    } catch {
+      setPhotoError(UNREADABLE_IMAGE);
+    }
+  };
+
+  const removePhoto = () => {
+    setPhoto(null);
+    setView(INITIAL_VIEW);
+    setTool("select");
+  };
+
+  const openTab = (next: TabId) => {
+    setIsPanelOpen(next !== tab || !isPanelOpen);
+    setTab(next);
+  };
+
+  const canSave = verification.kind === "done" && verification.verdict !== "red";
+  const fileName = `vietqr-${form.bankCode.toLowerCase()}-${form.account.slice(-4)}`;
+  const savePng = async () => {
+    if (verification.kind !== "done") return;
+    const result = await saveImage(verification.blob, `${fileName}.png`);
+    if (result === "cancelled") return;
+    setSaved({ artwork, note: result === "shared" ? "Đã mở bảng lưu ảnh." : "Đã tải ảnh về máy." });
+  };
+  const saveSvg = () => {
+    downloadBlob(new Blob([rendered.svg], { type: "image/svg+xml" }), `${fileName}.svg`);
+    setSaved({ artwork, note: "Đã tải SVG về máy." });
+  };
+
+  const hasLogo = design.style !== "halftone" && designImage(design) !== null;
+  const layers: LayerId[] = [
+    ...(rendered.height > rendered.width ? (["caption"] as const) : []),
+    ...(hasLogo ? (["image"] as const) : []),
+    "eyeBall",
+    "eyeFrame",
+    "smallEye",
+    "dots",
+    ...(design.style === "round" ? (["decoration"] as const) : []),
+    "background",
+  ];
+  const activeSelection =
+    selection && (selection.layer === "area" || layers.includes(selection.layer)) ? selection : null;
+  const saveProps = { disabled: !canSave, hasSvg: !photo, onPng: savePng, onSvg: saveSvg };
+
+  return (
+    <div className="flex h-full flex-col md:grid md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:h-full">
+        <div className="border-b border-ink/15 bg-white/90 px-2 py-1 md:px-3">
+          <Toolbar
+            tool={tool}
+            zoom={view.zoom}
+            canUndo={edit.canUndo}
+            canRedo={edit.canRedo}
+            onTool={chooseTool}
+            onUndo={undo}
+            onRedo={redo}
+            onZoom={(zoom) => setView((current) => zoomView(current, zoom))}
+          />
+          <div className={isPanelOpen && tab !== "layers" ? "hidden md:block" : undefined}>
+            <ColorBar
+              tool={tool}
+              selection={activeSelection}
+              color={color}
+              brushRadius={brushRadius}
+              hasOwnColor={hasOwnColor}
+              onColor={chooseColor}
+              onWhole={(whole) => activeSelection && select({ ...activeSelection, whole })}
+              onBrushRadius={setBrushRadius}
+              onClearColor={() => selection && editDesign("clear", (current) => paintKeys(current, selection.keys, null))}
+              onDeselect={() => setSelection(null)}
+              onEditImage={() => {
+                setTab("style");
+                setIsPanelOpen(true);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="relative min-h-0 flex-1 bg-ink/10">
+          <Stage
+            rendered={rendered}
+            design={design}
+            photo={photo}
+            placement={placement}
+            isSample={!payload}
+            tool={tool}
+            brushRadius={brushRadius}
+            selection={activeSelection}
+            view={view}
+            onSelect={(next) => {
+              showColors();
+              select(next);
+            }}
+            onPaint={(keys, strokeId) =>
+              editDesign(`stroke:${strokeId}`, (current) => paintKeys(current, keys, tool === "brush" ? color : null))
+            }
+            onPlacementChange={changePlacement}
+            onViewChange={handleViewChange}
+          />
+          {view.zoom > 1 && (
+            <button
+              type="button"
+              onClick={() => setView(INITIAL_VIEW)}
+              className="button absolute right-2 bottom-2 text-sm lg:hidden"
+            >
+              {Math.round(view.zoom * 100)}% · Vừa khung
+            </button>
+          )}
+          {verification.kind === "done" && verification.isNewPass && <Fireworks />}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-ink/15 bg-paper px-3 py-1 md:py-2">
+          <div className="min-w-0 flex-1">
+            <ScanStatus verification={verification} isTransparent={design.transparent && !photo} />
+            <p role="status" className="text-center text-sm text-muted empty:hidden md:text-left">
+              {saved?.artwork === artwork ? saved?.note : ""}
+            </p>
+          </div>
+          <div className="hidden shrink-0 md:block">
+            <SaveButton {...saveProps} className="button button-primary" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-col-reverse border-ink/15 md:h-full md:flex-col md:border-l">
+        <div className="grid grid-cols-5 gap-1 border-t border-ink/15 bg-white p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:grid-cols-4 md:border-t-0 md:border-b">
+          {TABS.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              aria-expanded={tab === id && isPanelOpen}
+              onClick={() => openTab(id)}
+              className={`grid min-h-13 cursor-pointer place-items-center content-center gap-0.5 rounded-lg text-xs font-semibold hover:text-accent md:aria-pressed:bg-accent md:aria-pressed:text-white ${isPanelOpen ? "aria-pressed:bg-accent aria-pressed:text-white" : ""}`}
+            >
+              <DotIcon name={icon} className="size-5" />
+              {label}
+            </button>
+          ))}
+          <div className="grid md:hidden">
+            <SaveButton
+              {...saveProps}
+              className="grid min-h-13 cursor-pointer place-items-center content-center gap-0.5 rounded-lg border border-accent text-xs font-semibold text-accent disabled:cursor-not-allowed disabled:opacity-40"
+            />
+          </div>
+        </div>
+        <div
+          className={`h-[36dvh] overflow-y-auto overscroll-contain border-t border-ink/15 p-2 md:block md:h-auto md:min-h-0 md:flex-1 md:border-t-0 md:p-3 ${isPanelOpen ? "" : "hidden"}`}
+        >
+          {tab === "info" && (
+            <InfoPanel
+              banks={banks}
+              form={form}
+              caption={captionForm}
+              onFormChange={(changes) => setForm((current) => ({ ...current, ...changes }))}
+              onCaptionChange={(changes) => setCaptionForm((current) => ({ ...current, ...changes }))}
+            />
+          )}
+          {tab === "style" && (
+            <StylePanel
+              design={design}
+              imageError={imageError}
+              onStyle={chooseStyle}
+              onChange={changeDesign}
+              onImage={chooseImage}
+            />
+          )}
+          {tab === "layers" && (
+            <LayerPanel
+              design={design}
+              layers={layers}
+              selection={activeSelection}
+              onSelect={(next) => {
+                if (tool !== "select") setTool("select");
+                select(next);
+              }}
+              onChange={changeDesign}
+            />
+          )}
+          {tab === "photo" && (
+              <PhotoPanel
+                hasPhoto={photo !== null}
+                isTransparent={design.transparent}
+                placement={placement}
+                error={photoError}
+                onPhoto={choosePhoto}
+                onRemove={removePhoto}
+                onChange={changePlacement}
+                onReset={() => changePlacement(DEFAULT_PLACEMENT)}
+              />
+          )}
+          <p className="px-1 pt-3 text-sm text-muted">
+            Số tài khoản và ảnh chỉ được xử lý trên máy bạn.{" "}
+            <a className="underline hover:text-accent" href="https://github.com/quyenexist/vietqr-studio">
+              Mã nguồn
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

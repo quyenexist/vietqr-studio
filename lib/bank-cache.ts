@@ -2,7 +2,7 @@ import { getCache } from "@vercel/functions";
 import { bankSnapshot, parseUpstreamBanks, type BankList } from "./banks";
 
 const UPSTREAM_URL = "https://api.vietqr.io/v2/banks";
-const CACHE_KEY = "banks:v1";
+const CACHE_KEY = "banks:v2";
 /** Longer than the weekly refresh, so a few failed runs do not empty the cache. */
 const CACHE_TTL_SECONDS = 60 * 60 * 24 * 30;
 

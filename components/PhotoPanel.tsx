@@ -20,7 +20,7 @@ export function PhotoPanel(props: PhotoPanelProps) {
     <Section icon="image" title="Ghép lên ảnh">
       <p className="text-muted">
         {hasPhoto
-          ? "Kéo mã để di chuyển. Trên điện thoại, dùng hai ngón để phóng to và xoay."
+          ? "Chọn công cụ Dời rồi kéo mã. Trên điện thoại, dùng hai ngón để phóng to và xoay."
           : "Đặt mã lên thiệp, ảnh chụp hoặc poster của bạn. Ảnh không rời khỏi máy."}
       </p>
       <div className="flex flex-wrap gap-2">

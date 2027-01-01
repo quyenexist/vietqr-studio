@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as getBanks } from "@/app/api/banks/route";
 import { GET as refresh } from "@/app/api/cron/refresh-banks/route";
-import { bankNameByBin, bankSnapshot, parseUpstreamBanks } from "@/lib/banks";
+import { existsSync } from "node:fs";
+import { bankLogo, bankNameByBin, bankSnapshot, filterBanks, parseUpstreamBanks } from "@/lib/banks";
 
 const upstream = (count: number) => ({
   code: "00",
@@ -35,6 +36,26 @@ describe("bank list", () => {
     expect(parseUpstreamBanks(upstream(41))).toHaveLength(40);
     expect(() => parseUpstreamBanks(upstream(5))).toThrow();
     expect(() => parseUpstreamBanks(null)).toThrow();
+  });
+});
+
+describe("bank picker", () => {
+  const search = (query: string) => filterBanks(bankSnapshot.banks, query).map((bank) => bank.shortName);
+
+  it("has a bundled logo for every bank in the snapshot", () => {
+    for (const bank of bankSnapshot.banks) expect(existsSync(`public${bankLogo(bank)}`), bank.code).toBe(true);
+    expect(bankLogo({ ...bankSnapshot.banks[0], code: "NEW", logo: "https://cdn.vietqr.io/new.png" })).toBe(
+      "https://cdn.vietqr.io/new.png",
+    );
+  });
+
+  it("searches without accents, by name, code and BIN", () => {
+    expect(search("ngoai thuong")).toContain("Vietcombank");
+    expect(search("Ngoại Thương")).toContain("Vietcombank");
+    expect(search("970436")).toEqual(["Vietcombank"]);
+    expect(search("mb")[0]).toMatch(/^MB/);
+    expect(search("dong a xyz")).toEqual([]);
+    expect(search("  ")).toHaveLength(bankSnapshot.banks.length);
   });
 });
 

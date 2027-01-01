@@ -12,7 +12,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "update:banks": "node scripts/update-banks.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.10",
