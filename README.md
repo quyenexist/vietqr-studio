@@ -2,6 +2,8 @@
 
 Tạo mã VietQR theo phong cách riêng, tự kiểm tra quét ngay trên trình duyệt: <https://vietqr-studio.vercel.app>
 
+![9 kiểu mã, ảnh do app tự vẽ; quét ra địa chỉ trang web](assets/styles.png)
+
 - 9 kiểu: tim, chuyển màu, lá, ảnh chấm, vẽ tay, logo giữa, sao, khung tròn, hoa.
 - Đổi màu từng phần, nền trong suốt, logo riêng, in tên và số tài khoản dưới mã.
 - Ghép mã lên ảnh: kéo, phóng to, xoay bằng chuột, cảm ứng hoặc bàn phím.
