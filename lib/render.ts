@@ -1,6 +1,7 @@
 import { DEFAULT_LOGO, DEFAULT_PICTURE } from "./default-images";
 import type { Caption, Design, StyleId } from "./design";
-import { drawDoodles, noise, type Polyline } from "./doodles";
+import { drawDoodles, noise, type DoodleDrawing, type Polyline } from "./doodles";
+import { partKey } from "./regions";
 import { createMatrix, type Ecc, type QrMatrix } from "./qr";
 import { circle, flower, heart, roundedRect, star, UNIT, type Corners } from "./shapes";
 
@@ -14,6 +15,13 @@ export interface RenderedQr {
   height: number;
   /** Width of the code itself without margins, in the same units. */
   codeSize: number;
+  /** Space around the code on each side. */
+  margin: number;
+  qr: QrMatrix;
+  /** Width of the centre logo in modules; 0 without one. */
+  logoModules: number;
+  /** Radius in modules of the decorative circle; 0 without one. */
+  ringRadius: number;
 }
 
 type EyeShape = "rounded" | "circle" | "leaf";
@@ -84,12 +92,29 @@ function strokePath(line: Polyline): string {
 }
 
 interface Layers {
-  /** Filled shapes in the dot colour. */
-  fill: string;
-  /** Stroked lines in the dot colour. */
-  stroke: string;
+  /** Filled shapes by colour. */
+  fill: Map<string, string>;
+  /** Stroked lines by colour. */
+  stroke: Map<string, string>;
   /** Light dots that keep light modules readable over a picture. */
   light: string;
+}
+
+function addPath(paths: Map<string, string>, color: string, path: string): void {
+  paths.set(color, (paths.get(color) ?? "") + path);
+}
+
+/** One <path> per colour, so parts with their own colour stay cheap. */
+function drawPaths(paths: Map<string, string>, attributes = ""): string {
+  return [...paths].map(([color, path]) => `<path d="${path}" fill="${color}"${attributes}/>`).join("");
+}
+
+const doodleCache = new WeakMap<QrMatrix, DoodleDrawing>();
+
+function getDoodles(qr: QrMatrix): DoodleDrawing {
+  const drawing = doodleCache.get(qr) ?? drawDoodles(qr, DOODLE_CLEARANCE);
+  doodleCache.set(qr, drawing);
+  return drawing;
 }
 
 const HALFTONE_RADIUS = 3.3;
@@ -97,12 +122,16 @@ const DOODLE_STROKE = 4.6;
 /** In modules, from a light module's centre to the middle of a stroke. */
 const DOODLE_CLEARANCE = 0.45;
 
-function drawModules(qr: QrMatrix, design: Design, isHidden: (x: number, y: number) => boolean): Layers {
+function drawModules(qr: QrMatrix, design: Design, paint: string, isHidden: (x: number, y: number) => boolean): Layers {
   const { style, dotScale: scale } = design;
-  const layers: Layers = { fill: "", stroke: "", light: "" };
-  const doodles =
-    style === "doodle" ? drawDoodles(qr, DOODLE_CLEARANCE) : null;
-  for (const line of doodles?.lines ?? []) layers.stroke += strokePath(line);
+  const layers: Layers = { fill: new Map(), stroke: new Map(), light: "" };
+  const colorOf = (x: number, y: number) => design.overrides[partKey("dots", x, y)] ?? paint;
+  const doodles = style === "doodle" ? getDoodles(qr) : null;
+  for (const line of doodles?.lines ?? []) {
+    // A stroke crosses several modules; the one under its middle decides the colour.
+    const [x, y] = line[Math.floor(line.length / 2)];
+    addPath(layers.stroke, colorOf(Math.floor(x), Math.floor(y)), strokePath(line));
+  }
 
   const isDrawn = (x: number, y: number) =>
     !qr.isEye(x, y) && !qr.isSmallEye(x, y) && !isHidden(x, y);
@@ -116,41 +145,40 @@ function drawModules(qr: QrMatrix, design: Design, isHidden: (x: number, y: numb
         if (style === "halftone") layers.light += circle(cx, cy, HALFTONE_RADIUS * scale);
         continue;
       }
+      const add = (path: string) => addPath(layers.fill, colorOf(x, y), path);
       switch (style) {
         case "heart":
-          layers.fill += heart(cx, cy, scale);
+          add(heart(cx, cy, scale));
           break;
         case "star":
-          layers.fill += star(cx, cy, scale);
+          add(star(cx, cy, scale));
           break;
         case "flower":
-          layers.fill += flower(cx, cy, scale);
+          add(flower(cx, cy, scale));
           break;
         case "halftone":
-          layers.fill += circle(cx, cy, HALFTONE_RADIUS * scale);
+          add(circle(cx, cy, HALFTONE_RADIUS * scale));
           break;
         case "round":
-          layers.fill += circle(cx, cy, 4.5 * scale);
+          add(circle(cx, cy, 4.5 * scale));
           break;
         case "gradient":
         case "logo":
         case "leaf":
           // Joined shapes only connect at full size.
-          layers.fill +=
-            scale === 1
-              ? joinedModule(qr, x, y, style === "leaf")
-              : circle(cx, cy, 5 * scale);
+          add(scale === 1 ? joinedModule(qr, x, y, style === "leaf") : circle(cx, cy, 5 * scale));
           break;
         case "doodle": {
           if (doodles?.covered(x, y)) break;
-          layers.fill += circle(cx, cy, 3.6 * scale);
+          add(circle(cx, cy, 3.6 * scale));
           // Link some neighbours with a slanted dash so the filler looks hand drawn.
           const [nx, ny] = noise(x, y) < 0.5 ? [x + 1, y] : [x, y + 1];
           if (qr.isDark(nx, ny) && isDrawn(nx, ny) && noise(y, x) < 0.6) {
-            layers.stroke += strokePath([
+            const link: Polyline = [
               [x + 0.5, y + 0.5],
               [nx + 0.5, ny + 0.5],
-            ]);
+            ];
+            addPath(layers.stroke, colorOf(x, y), strokePath(link));
           }
           break;
         }
@@ -219,29 +247,32 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
     Math.abs(x + 0.5 - middle) < logoModules / 2 + 0.3 &&
     Math.abs(y + 0.5 - middle) < logoModules / 2 + 0.3;
 
-  const layers = drawModules(qr, design, isHidden);
+  const paint = colors.dotsEnd ? "url(#dots)" : colors.dots;
+  const layers = drawModules(qr, design, paint, isHidden);
   const shape = EYE_SHAPES[style];
   const eyes = [
     [0, 0],
     [codeSize - 7 * UNIT, 0],
     [0, codeSize - 7 * UNIT],
   ];
-  const smallEyes = qr.smallEyes.filter(
-    ([x, y]) => ![x, x + 4].some((i) => [y, y + 4].some((j) => isHidden(i, j))) && !isHidden(x + 2, y + 2),
+  const smallEyes = qr.smallEyes.map(([x, y], index) => ({ x, y, index })).filter(
+    ({ x, y }) => ![x, x + 4].some((i) => [y, y + 4].some((j) => isHidden(i, j))) && !isHidden(x + 2, y + 2),
   );
   const ballSize = 3 * UNIT;
-  const eyeFrames = eyes.map(([x, y]) => ring(x, y, 7, shape)).join("");
-  const eyeBalls = eyes
-    .map(([x, y]) => roundedRect(x + 2 * UNIT, y + 2 * UNIT, ballSize, eyeCorners(shape, ballSize)))
-    .join("");
-  const smallEyePath = smallEyes
-    .map(
-      ([x, y]) =>
-        ring(x * UNIT, y * UNIT, 5, shape) + circle((x + 2.5) * UNIT, (y + 2.5) * UNIT, UNIT / 2),
-    )
-    .join("");
+  const eyeFrames = new Map<string, string>();
+  const eyeBalls = new Map<string, string>();
+  const smallEyePaths = new Map<string, string>();
+  eyes.forEach(([x, y], i) => {
+    addPath(eyeFrames, design.overrides[partKey("eyeFrame", i)] ?? colors.eyeFrame, ring(x, y, 7, shape));
+    const ball = roundedRect(x + 2 * UNIT, y + 2 * UNIT, ballSize, eyeCorners(shape, ballSize));
+    addPath(eyeBalls, design.overrides[partKey("eyeBall", i)] ?? colors.eyeBall, ball);
+  });
+  for (const { x, y, index } of smallEyes) {
+    const path =
+      ring(x * UNIT, y * UNIT, 5, shape) + circle((x + 2.5) * UNIT, (y + 2.5) * UNIT, UNIT / 2);
+    addPath(smallEyePaths, design.overrides[partKey("smallEye", index)] ?? colors.smallEye, path);
+  }
 
-  const paint = colors.dotsEnd ? "url(#dots)" : colors.dots;
   const gradient = colors.dotsEnd
     ? `<defs><linearGradient id="dots" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${codeSize}" y2="${codeSize}"><stop stop-color="${colors.dots}"/><stop offset="1" stop-color="${colors.dotsEnd}"/></linearGradient></defs>`
     : "";
@@ -250,7 +281,7 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
   if (style === "halftone" && image) {
     const plates = [
       ...eyes.map(([x, y]) => roundedRect(x - UNIT / 2, y - UNIT / 2, 8 * UNIT, eyeCorners(shape, 8 * UNIT))),
-      ...smallEyes.map(([x, y]) => roundedRect(x * UNIT, y * UNIT, 5 * UNIT, eyeCorners(shape, 5 * UNIT))),
+      ...smallEyes.map(({ x, y }) => roundedRect(x * UNIT, y * UNIT, 5 * UNIT, eyeCorners(shape, 5 * UNIT))),
     ].join("");
     picture =
       `<image href="${escapeXml(image)}" width="${codeSize}" height="${codeSize}" preserveAspectRatio="xMidYMid slice"/>` +
@@ -266,7 +297,7 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
 
   const captionTop = codeSize + 2 * margin;
   const text_ = caption
-    ? drawCaption(caption, width, captionTop - UNIT, colors.dots)
+    ? drawCaption(caption, width, captionTop - UNIT, colors.caption)
     : { svg: "", height: 0 };
   const height = width + text_.height;
 
@@ -279,14 +310,26 @@ export function renderQr(text: string, design: Design, caption?: Caption): Rende
     (style === "round"
       ? `<path d="${drawRing(qr.size, ringRadius, design.dotScale)}" fill="${colors.decoration}"/>`
       : "") +
-    `<path d="${layers.fill}" fill="${paint}"/>` +
-    (layers.stroke
-      ? `<path d="${layers.stroke}" fill="none" stroke="${paint}" stroke-width="${DOODLE_STROKE * design.dotScale}" stroke-linecap="round" stroke-linejoin="round"/>`
-      : "") +
-    `<path d="${eyeFrames}" fill="${colors.eyeFrame}" fill-rule="evenodd"/>` +
-    `<path d="${eyeBalls}" fill="${colors.eyeBall}"/>` +
-    `<path d="${smallEyePath}" fill="${colors.smallEye}" fill-rule="evenodd"/>` +
+    drawPaths(layers.fill) +
+    [...layers.stroke]
+      .map(
+        ([color, path]) =>
+          `<path d="${path}" fill="none" stroke="${color}" stroke-width="${DOODLE_STROKE * design.dotScale}" stroke-linecap="round" stroke-linejoin="round"/>`,
+      )
+      .join("") +
+    drawPaths(eyeFrames, ' fill-rule="evenodd"') +
+    drawPaths(eyeBalls) +
+    drawPaths(smallEyePaths, ' fill-rule="evenodd"') +
     logoSvg +
     `</g>${text_.svg}</svg>`;
-  return { svg, width, height, codeSize };
+  return {
+    svg,
+    width,
+    height,
+    codeSize,
+    margin,
+    qr,
+    logoModules,
+    ringRadius: style === "round" ? ringRadius : 0,
+  };
 }

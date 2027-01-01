@@ -152,7 +152,7 @@ export async function findCause(artwork: Artwork, isStale: () => boolean): Promi
   }
   const contrast = createDesign("logo").colors;
   const darkColors = { ...contrast, background: "#ffffff", dots: "#000000", eyeFrame: "#000000", eyeBall: "#000000", smallEye: "#000000" };
-  fixes.push(["LOW_CONTRAST", { ...artwork, design: { ...design, colors: darkColors } }]);
+  fixes.push(["LOW_CONTRAST", { ...artwork, design: { ...design, colors: darkColors, overrides: {} } }]);
   if (design.dotScale < 1) fixes.push(["DOT_TOO_SMALL", { ...artwork, design: { ...design, dotScale: 1 } }]);
   if (photo) fixes.push(["BUSY_BACKGROUND", { ...artwork, photo: null }]);
 

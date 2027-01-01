@@ -24,7 +24,21 @@ function alignmentCenters(version: number, size: number): number[] {
   return centers;
 }
 
+const cache = new Map<string, QrMatrix>();
+const CACHE_LIMIT = 24;
+
+/** Cached, because recolouring redraws the same code many times per second. */
 export function createMatrix(text: string, ecc: Ecc): QrMatrix {
+  const key = `${ecc}:${text}`;
+  const matrix = cache.get(key) ?? encodeMatrix(text, ecc);
+  cache.delete(key);
+  cache.set(key, matrix);
+  const oldest = cache.keys().next().value;
+  if (cache.size > CACHE_LIMIT && oldest !== undefined) cache.delete(oldest);
+  return matrix;
+}
+
+function encodeMatrix(text: string, ecc: Ecc): QrMatrix {
   const { data, size, version } = encode(text, { ecc, border: 0 });
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size;
   const isEyeZone = (x: number, y: number, width: number) =>

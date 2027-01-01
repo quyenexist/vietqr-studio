@@ -22,6 +22,8 @@ export interface Colors {
   smallEye: string;
   /** Ring of decorative dots around the "round" style. */
   decoration: string;
+  /** Text printed under the code. */
+  caption: string;
 }
 
 export type ColorPart = Exclude<keyof Colors, "dotsEnd">;
@@ -36,6 +38,8 @@ export interface Caption {
 export interface Design {
   style: StyleId;
   colors: Colors;
+  /** Colours of single parts, keyed as in lib/regions.ts. They win over `colors`. */
+  overrides: Record<string, string>;
   transparent: boolean;
   /** 0.6–1, relative to the style's full dot size. */
   dotScale: number;
@@ -62,6 +66,7 @@ const palette = (
   eyeBall: dots,
   smallEye: dots,
   decoration: dots,
+  caption: dots,
   ...rest,
 });
 
@@ -110,6 +115,7 @@ export function createDesign(style: StyleId): Design {
   return {
     style,
     colors: STYLES[style].colors,
+    overrides: {},
     transparent: false,
     dotScale: 1,
     image: null,
@@ -128,9 +134,10 @@ function luminance(hex: string): number {
 const MIN_CONTRAST = 3;
 
 /** True when any part needed for scanning is too close to, or lighter than, the background. */
-export function hasLowContrast({ colors, transparent }: Design): boolean {
+export function hasLowContrast({ colors, overrides, transparent }: Design): boolean {
   const light = transparent ? 1 : luminance(colors.background);
-  return [colors.dots, colors.dotsEnd, colors.eyeFrame, colors.eyeBall, colors.smallEye].some(
+  const needed = [colors.dots, colors.dotsEnd, colors.eyeFrame, colors.eyeBall, colors.smallEye];
+  return [...needed, ...Object.values(overrides)].some(
     (color) => color !== null && (light + 0.05) / (luminance(color) + 0.05) < MIN_CONTRAST,
   );
 }
