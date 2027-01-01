@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { bankSnapshot, type Bank, type BankList } from "@/lib/banks";
-import { LANGUAGES } from "@/lib/i18n";
 import { CheckImage } from "./CheckImage";
+import { DotIcon } from "./DotIcon";
 import { Editor } from "./Editor";
 import { LanguageProvider, setLanguage, useLanguage, useText } from "./language";
 
@@ -32,25 +32,22 @@ export function Studio() {
   );
 }
 
+/** With two languages one button is enough: it names the language it switches to. */
 function LanguageSwitch() {
-  const language = useLanguage();
-  const { common } = useText();
+  const other = useLanguage() === "vi" ? "en" : "vi";
+  const label = other === "vi" ? "Tiếng Việt" : "English";
   return (
-    <div role="group" aria-label={common.language} className="flex rounded-lg border border-ink/20 bg-white">
-      {LANGUAGES.map((id) => (
-        <button
-          key={id}
-          type="button"
-          lang={id}
-          aria-label={id === "vi" ? "Tiếng Việt" : "English"}
-          aria-pressed={language === id}
-          onClick={() => setLanguage(id)}
-          className="h-11 min-w-9 cursor-pointer rounded-lg text-sm font-semibold uppercase hover:text-accent aria-pressed:bg-accent/10 aria-pressed:text-accent md:min-w-11"
-        >
-          {id}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      lang={other}
+      title={label}
+      aria-label={label}
+      onClick={() => setLanguage(other)}
+      className="flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-sm text-muted uppercase transition-colors hover:bg-accent/5 hover:text-accent"
+    >
+      <DotIcon name="globe" className="size-4.5" />
+      {other}
+    </button>
   );
 }
 
@@ -63,14 +60,14 @@ function Shell() {
       <header className="flex items-center justify-between gap-2 border-b border-ink/15 bg-paper/95 px-3 py-1 md:px-4 md:py-2">
         <h1 className="dot-brand text-2xl leading-none text-accent md:text-4xl">VietQR Studio</h1>
         <div className="flex items-center gap-1 md:gap-3">
-          <nav aria-label={common.modes} className="flex gap-1">
+          <nav aria-label={common.modes} className="flex md:gap-2">
             {(["create", "check"] as const).map((id) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={mode === id}
                 onClick={() => setMode(id)}
-                className="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold whitespace-nowrap hover:text-accent aria-pressed:bg-accent aria-pressed:text-white md:px-3 md:text-base"
+                className="relative min-h-11 cursor-pointer rounded-full px-2 md:px-3 text-sm whitespace-nowrap text-muted transition-colors after:absolute after:bottom-1 after:left-1/2 after:size-1.5 after:-translate-x-1/2 after:scale-0 after:rounded-full after:bg-accent after:transition-transform hover:text-accent aria-pressed:font-semibold aria-pressed:text-accent aria-pressed:after:scale-100 md:text-base"
               >
                 {id === "create" ? common.createMode : common.checkMode}
               </button>

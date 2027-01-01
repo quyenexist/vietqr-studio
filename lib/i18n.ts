@@ -133,7 +133,7 @@ const vi: Text = {
   common: {
     language: "Ngôn ngữ",
     createMode: "Tạo mã",
-    checkMode: "Kiểm tra mã",
+    checkMode: "Kiểm tra",
     modes: "Chế độ",
     chooseImage: "Chọn ảnh",
     changeImage: "Đổi ảnh",
@@ -372,7 +372,7 @@ const en: Text = {
   common: {
     language: "Language",
     createMode: "Create",
-    checkMode: "Check a code",
+    checkMode: "Test",
     modes: "Mode",
     chooseImage: "Choose image",
     changeImage: "Change image",
