@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f8f9e7;
+  --color-grid: #eaf1e7;
+  --color-ink: #2c3e50;
+  --color-muted: #5a6c7d;
+  --color-accent: #0004a6;
+  --color-accent-hover: #3a3fd1;
+  --color-margin: #dca0a0;
+  --color-marker: #fb923c;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-dot: var(--font-handjet), var(--font-body), sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  background-image: radial-gradient(circle, #d3dfd0 1.5px, transparent 1.6px);
+  background-size: 28px 28px;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+::selection {
+  background: rgba(251, 146, 60, 0.4);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-ink/15 bg-white/80 p-4;
+  }
+
+  .field {
+    @apply block min-h-11 w-full min-w-0 rounded-lg border border-ink/30 bg-white px-3 py-2 text-base text-ink placeholder:text-muted/70;
+  }
+
+  .field[aria-invalid="true"] {
+    @apply border-red-700;
+  }
+
+  .button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-ink/30 bg-white px-4 py-2 font-semibold text-ink hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-ink/30 disabled:hover:text-ink;
+  }
+
+  .button-primary {
+    @apply border-accent bg-accent text-white hover:bg-accent-hover hover:text-white disabled:hover:bg-accent disabled:hover:text-white;
+  }
+
+  .dot-title {
+    @apply font-dot text-2xl leading-tight font-semibold tracking-wide;
+  }
+
+  .slider {
+    @apply h-11 w-full cursor-pointer;
+    accent-color: var(--color-accent);
+  }
+
+  .checkerboard {
+    background: repeating-conic-gradient(#d9dedb 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+  }
+}
+
+@keyframes dot-pulse {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+.dot-pulse {
+  animation: dot-pulse 0.9s ease-in-out infinite;
+}
+
+.dot-in {
+  animation: dot-in 0.2s ease-out both;
+}
+
+.burst {
+  animation: burst 0.9s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-pulse,
+  .dot-in {
+    animation: none;
+  }
+
+  .burst {
+    display: none;
+  }
+}
